@@ -129,48 +129,53 @@ func (h *Handler) DashboardSummary(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Breakdown per project
-	breakdown := make([]ProjectBreakdown, 0)
+	// Breakdown per project (read project list first & close rows before nested queries
+	// to avoid deadlocking SQLite's MaxOpenConns(1) pool).
+	rawProjects := make([]ProjectBreakdown, 0)
 	pRows, err := h.db.QueryContext(
 		r.Context(),
 		`SELECT id, code, name, color, currency, hourly_rate FROM projects ORDER BY id DESC`,
 	)
 	if err == nil {
-		defer func() { _ = pRows.Close() }()
 		for pRows.Next() {
 			var pb ProjectBreakdown
-			if err := pRows.Scan(&pb.ID, &pb.Code, &pb.Name, &pb.Color, &pb.Currency, &pb.HourlyRate); err != nil {
-				continue
+			if err := pRows.Scan(&pb.ID, &pb.Code, &pb.Name, &pb.Color, &pb.Currency, &pb.HourlyRate); err == nil {
+				rawProjects = append(rawProjects, pb)
 			}
-			if sinceExpr == "" {
-				_ = h.db.QueryRowContext(
-					r.Context(),
-					`SELECT COALESCE(SUM(active_seconds), 0), COALESCE(SUM(earned_amount), 0), COUNT(*)
-					 FROM work_sessions WHERE project_id = ? AND ended_at IS NOT NULL`,
-					pb.ID,
-				).Scan(&pb.ActiveSeconds, &pb.EarnedAmount, &pb.SessionsCount)
-				_ = h.db.QueryRowContext(
-					r.Context(),
-					`SELECT COALESCE(SUM(amount), 0) FROM milestone_bonuses WHERE project_id = ?`,
-					pb.ID,
-				).Scan(&pb.BonusAmount)
-			} else {
-				_ = h.db.QueryRowContext(
-					r.Context(),
-					`SELECT COALESCE(SUM(active_seconds), 0), COALESCE(SUM(earned_amount), 0), COUNT(*)
-					 FROM work_sessions WHERE project_id = ? AND ended_at IS NOT NULL AND started_at >= ?`,
-					pb.ID, sinceExpr,
-				).Scan(&pb.ActiveSeconds, &pb.EarnedAmount, &pb.SessionsCount)
-				_ = h.db.QueryRowContext(
-					r.Context(),
-					`SELECT COALESCE(SUM(amount), 0) FROM milestone_bonuses WHERE project_id = ? AND awarded_at >= ?`,
-					pb.ID, sinceExpr,
-				).Scan(&pb.BonusAmount)
-			}
-			pb.TotalAmount = pb.EarnedAmount + pb.BonusAmount
-			if pb.SessionsCount > 0 || pb.BonusAmount > 0 || rangeKey == "all" {
-				breakdown = append(breakdown, pb)
-			}
+		}
+		_ = pRows.Close()
+	}
+
+	breakdown := make([]ProjectBreakdown, 0, len(rawProjects))
+	for _, pb := range rawProjects {
+		if sinceExpr == "" {
+			_ = h.db.QueryRowContext(
+				r.Context(),
+				`SELECT COALESCE(SUM(active_seconds), 0), COALESCE(SUM(earned_amount), 0), COUNT(*)
+				 FROM work_sessions WHERE project_id = ? AND ended_at IS NOT NULL`,
+				pb.ID,
+			).Scan(&pb.ActiveSeconds, &pb.EarnedAmount, &pb.SessionsCount)
+			_ = h.db.QueryRowContext(
+				r.Context(),
+				`SELECT COALESCE(SUM(amount), 0) FROM milestone_bonuses WHERE project_id = ?`,
+				pb.ID,
+			).Scan(&pb.BonusAmount)
+		} else {
+			_ = h.db.QueryRowContext(
+				r.Context(),
+				`SELECT COALESCE(SUM(active_seconds), 0), COALESCE(SUM(earned_amount), 0), COUNT(*)
+				 FROM work_sessions WHERE project_id = ? AND ended_at IS NOT NULL AND started_at >= ?`,
+				pb.ID, sinceExpr,
+			).Scan(&pb.ActiveSeconds, &pb.EarnedAmount, &pb.SessionsCount)
+			_ = h.db.QueryRowContext(
+				r.Context(),
+				`SELECT COALESCE(SUM(amount), 0) FROM milestone_bonuses WHERE project_id = ? AND awarded_at >= ?`,
+				pb.ID, sinceExpr,
+			).Scan(&pb.BonusAmount)
+		}
+		pb.TotalAmount = pb.EarnedAmount + pb.BonusAmount
+		if pb.SessionsCount > 0 || pb.BonusAmount > 0 || rangeKey == "all" {
+			breakdown = append(breakdown, pb)
 		}
 	}
 
