@@ -664,64 +664,66 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
     .step:last-child .line { display: none; }
     .body { flex: 1; min-width: 0; padding-bottom: 16px; }
     .step:last-child .body { padding-bottom: 0; }
-    .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .title { font-size: 14px; font-weight: 600; color: var(--taste-ink); }
-    .right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .title { font-size: 14px; font-weight: 600; color: var(--taste-ink); display: block; }
+    .subrow { margin-top: 5px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .meta { font-size: 11px; color: var(--taste-ink-muted); font-variant-numeric: tabular-nums; }
     .tag { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 99px; }
     .t-feat { background: #dbeafe; color: #1d4ed8; }
     .t-ref { background: #ffedd5; color: #c2410c; }
     .toggle {
-      margin-top: 4px; border: 0; background: transparent; padding: 2px 0;
+      border: 0; background: transparent; padding: 2px 0;
       display: inline-flex; align-items: center; gap: 4px;
       font: 500 12px var(--taste-sans); color: var(--taste-ink-muted); cursor: pointer;
     }
     .toggle:hover { color: var(--taste-ink); }
     .chev { transition: transform 140ms var(--taste-ease); }
     .step.open .chev { transform: rotate(90deg); }
-    .detail { display: none; font-size: 13px; line-height: 19px; color: var(--taste-ink-soft); margin-top: 4px; }
+    .detail { display: none; font-size: 13px; line-height: 19px; color: var(--taste-ink-soft); margin-top: 6px; }
     .step.open .detail { display: block; }
   </style>
   <div class="wrap">
     <div class="step open">
       <div class="rail"><span class="badge">1</span><div class="line"></div></div>
       <div class="body">
-        <div class="head">
-          <span class="title">Fondasi SQLite & Auth JWT</span>
-          <div class="right"><span class="meta">60m</span><span class="tag t-feat">feature</span></div>
+        <span class="title">Fondasi SQLite & Auth JWT</span>
+        <div class="subrow">
+          <button type="button" class="toggle">
+            <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+            <span>Lihat target</span>
+          </button>
+          <span class="meta">· 60m ·</span>
+          <span class="tag t-feat">feature</span>
         </div>
-        <button type="button" class="toggle">
-          <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-          <span>Lihat target</span>
-        </button>
         <div class="detail">Target: Setup akun tunggal, login HttpOnly cookie, dan proteksi 401 endpoint.</div>
       </div>
     </div>
     <div class="step">
       <div class="rail"><span class="badge">2</span><div class="line"></div></div>
       <div class="body">
-        <div class="head">
-          <span class="title">Engine Clock-in/out & Watcher</span>
-          <div class="right"><span class="meta">90m</span><span class="tag t-feat">feature</span></div>
+        <span class="title">Engine Clock-in/out & Watcher</span>
+        <div class="subrow">
+          <button type="button" class="toggle">
+            <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+            <span>Lihat target</span>
+          </button>
+          <span class="meta">· 90m ·</span>
+          <span class="tag t-feat">feature</span>
         </div>
-        <button type="button" class="toggle">
-          <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-          <span>Lihat target</span>
-        </button>
         <div class="detail">Target: Snapshot tarif tersimpan, file watcher jalan, dan auto-idle 10 menit lulus uji.</div>
       </div>
     </div>
     <div class="step">
       <div class="rail"><span class="badge">3</span><div class="line"></div></div>
       <div class="body">
-        <div class="head">
-          <span class="title">Laporan Project & Export CSV</span>
-          <div class="right"><span class="meta">60m</span><span class="tag t-ref">refactor</span></div>
+        <span class="title">Laporan Project & Export CSV</span>
+        <div class="subrow">
+          <button type="button" class="toggle">
+            <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+            <span>Lihat target</span>
+          </button>
+          <span class="meta">· 60m ·</span>
+          <span class="tag t-ref">refactor</span>
         </div>
-        <button type="button" class="toggle">
-          <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-          <span>Lihat target</span>
-        </button>
         <div class="detail">Target: Subtotal, bonus, expense, dan status invoice bisa di-export ke CSV/PDF.</div>
       </div>
     </div>
