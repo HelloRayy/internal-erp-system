@@ -318,22 +318,13 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
           >
             Laporan
           </button>
-          {isCurrentShift ? (
+          {isCurrentShift && (
             <button
               type="button"
               onClick={onOpenTimer}
               className="rounded-[8px] bg-[var(--taste-green-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--taste-green)]"
             >
               Shift Aktif · Buka Timer
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={busy || Boolean(activeSession)}
-              onClick={() => handleClockIn(null)}
-              className="rounded-[8px] bg-[var(--taste-blue)] px-3.5 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Clock-in Project
             </button>
           )}
         </div>

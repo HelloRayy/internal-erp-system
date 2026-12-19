@@ -349,14 +349,13 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
                   ) : (
                     <button
                       type="button"
-                      disabled={busy || Boolean(activeSession)}
                       onClick={(e) => {
                         e.stopPropagation()
-                        handleClockIn(p.id)
+                        onOpenProject?.(p.id)
                       }}
-                      className="w-full rounded-[8px] bg-[var(--taste-blue)] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="w-full rounded-[8px] bg-[var(--taste-blue)] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.97]"
                     >
-                      Clock-in
+                      Lihat Detail
                     </button>
                   )}
                 </div>
