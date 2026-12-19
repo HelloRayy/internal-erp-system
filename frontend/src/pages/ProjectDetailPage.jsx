@@ -514,36 +514,94 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
       )}
 
       {/* Applied This Project footer */}
-      <footer className="flex flex-col gap-3 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-surface)]/50 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-[14px] font-semibold text-[var(--taste-ink)]">
-            {applied || isCurrentShift ? 'Applied to this project' : 'Siap kerjakan brief dari PM ini?'}
-          </p>
-          <p className="mt-0.5 text-[12px] text-[var(--taste-ink-soft)]">
-            {isCurrentShift
-              ? 'Shift kamu sedang berjalan di project ini.'
-              : 'Klik tombol di kanan untuk menerima project dan langsung mulai shift (Clock-in).'}
-          </p>
-        </div>
+      <footer
+        className={`relative overflow-hidden rounded-[12px] border p-5 transition-colors ${
+          isCurrentShift
+            ? 'border-[#bbf7d0] bg-[#f0fdf4]/70'
+            : 'taste-dotted border-[#bfdbfe] shadow-[0_2px_10px_rgba(37,99,235,0.05)]'
+        }`}
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3.5">
+            <div
+              className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border ${
+                isCurrentShift
+                  ? 'border-[#bbf7d0] bg-[#dcfce7] text-[var(--taste-green)]'
+                  : 'border-[#bfdbfe] bg-[#eff6ff] text-[var(--taste-blue)]'
+              }`}
+            >
+              {isCurrentShift ? (
+                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[var(--taste-green)]" />
+              ) : (
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="6 3 20 12 6 21 6 3" />
+                </svg>
+              )}
+            </div>
 
-        {isCurrentShift ? (
-          <button
-            type="button"
-            onClick={onOpenTimer}
-            className="shrink-0 rounded-[8px] bg-[var(--taste-green-bg)] px-4 py-2 text-[13px] font-medium text-[var(--taste-green)]"
-          >
-            Applied · Buka Timer
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={busy || Boolean(activeSession)}
-            onClick={handleApplyProject}
-            className="shrink-0 rounded-[8px] bg-[var(--taste-blue)] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {activeSession ? 'Selesaikan shift aktif dulu' : 'Applied this project'}
-          </button>
-        )}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+                  {applied || isCurrentShift ? 'Project sedang dikerjakan' : 'Siap kerjakan brief dari PM?'}
+                </p>
+                <span className="rounded-full border border-[var(--taste-line)] bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--taste-ink-soft)] tabular-nums">
+                  {formatRate(project.hourly_rate, project.currency)}
+                  {project.budget_hours ? ` · ${project.budget_hours}j` : ''}
+                </span>
+              </div>
+              <p className="mt-1 text-[12px] leading-[18px] text-[var(--taste-ink-soft)]">
+                {isCurrentShift
+                  ? 'Shift kamu lagi aktif di project ini. Pantau timer & aktivitas di halaman Timer.'
+                  : 'Terima brief ini untuk langsung Clock-in dan mulai hitung jam kerja serta aktivitas.'}
+              </p>
+            </div>
+          </div>
+
+          {isCurrentShift ? (
+            <button
+              type="button"
+              onClick={onOpenTimer}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#bbf7d0] bg-white px-4 py-2.5 text-[13px] font-medium text-[var(--taste-green)] shadow-xs transition-all hover:bg-[#dcfce7]/50 active:scale-[0.97]"
+            >
+              <span>Buka Timer</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={busy || Boolean(activeSession)}
+              onClick={handleApplyProject}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[var(--taste-blue)] px-4 py-2.5 text-[13px] font-medium text-white transition-all hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_10px_rgba(37,99,235,0.28)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <span>
+                {busy
+                  ? 'Memulai shift...'
+                  : activeSession
+                    ? 'Selesaikan shift aktif dulu'
+                    : 'Apply & Mulai Shift'}
+              </span>
+              {!busy && !activeSession && (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              )}
+            </button>
+          )}
+        </div>
       </footer>
     </article>
   )
