@@ -37,7 +37,12 @@ func main() {
 		log.Fatalf("gagal memuat jwt secret: %v", err)
 	}
 
-	authHandler := auth.NewHandler(conn, jwtSecret)
+	apiToken, err := auth.LoadOrCreateAPIToken(dbPath)
+	if err != nil {
+		log.Fatalf("gagal memuat api token: %v", err)
+	}
+
+	authHandler := auth.NewHandler(conn, jwtSecret, apiToken)
 	projectHandler := projects.NewHandler(conn)
 	scheduleHandler := schedules.NewHandler(conn)
 

@@ -32,5 +32,7 @@ Sumber spesifikasi: [PRD-Mini-ERP-Internal.md](./PRD-Mini-ERP-Internal.md)
 - [ ] Frontend **Project Earnings Report**: daftar sesi, bonus milestone manual, subtotal/total, export print-to-PDF atau CSV
 
 ## Fase 5 - Peningkatan Opsional
+- [x] Custom MCP server lokal (`backend/cmd/mcp` -> `backend/bin/internal-erp-mcp`) + API token lokal (`data/.api_token`) untuk assign project & jadwal dari agent `agy`
+- [ ] Tambah tool MCP `erp_clock_in` dan `erp_clock_out` (setelah Fase 3 selesai)
 - [ ] Mini-daemon `/dev/input` (`evdev`) di Linux untuk mengirim agregat jumlah event ketikan ke `POST /api/v1/sessions/heartbeat`
 - [ ] Backup/restore satu file database `./data/erp.db`

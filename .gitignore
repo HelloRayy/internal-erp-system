@@ -3,6 +3,7 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 data/.jwt_secret
+data/.api_token
 
 # Build & dependencies
 backend/bin/

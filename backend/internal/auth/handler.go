@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -25,12 +26,17 @@ type User struct {
 }
 
 type Handler struct {
-	db     *sql.DB
-	secret []byte
+	db       *sql.DB
+	secret   []byte
+	apiToken []byte
 }
 
-func NewHandler(db *sql.DB, secret []byte) *Handler {
-	return &Handler{db: db, secret: secret}
+func NewHandler(db *sql.DB, secret []byte, apiToken ...[]byte) *Handler {
+	var token []byte
+	if len(apiToken) > 0 {
+		token = apiToken[0]
+	}
+	return &Handler{db: db, secret: secret, apiToken: token}
 }
 
 func (h *Handler) Status(w http.ResponseWriter, r *http.Request) {
@@ -191,12 +197,45 @@ func (h *Handler) RequireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user, ok := h.userFromRequest(r)
 		if !ok {
+			user, ok = h.userFromAPIToken(r)
+		}
+		if !ok {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 			return
 		}
 		ctx := context.WithValue(r.Context(), userContextKey, user)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+func (h *Handler) userFromAPIToken(r *http.Request) (*User, bool) {
+	if len(h.apiToken) == 0 {
+		return nil, false
+	}
+
+	provided := strings.TrimSpace(r.Header.Get("X-API-Key"))
+	if provided == "" {
+		authHeader := strings.TrimSpace(r.Header.Get("Authorization"))
+		if strings.HasPrefix(strings.ToLower(authHeader), "bearer ") {
+			provided = strings.TrimSpace(authHeader[7:])
+		}
+	}
+	if provided == "" {
+		return nil, false
+	}
+	if subtle.ConstantTimeCompare([]byte(provided), h.apiToken) != 1 {
+		return nil, false
+	}
+
+	var user User
+	err := h.db.QueryRowContext(
+		r.Context(),
+		`SELECT id, name, email, role, created_at FROM users ORDER BY id ASC LIMIT 1`,
+	).Scan(&user.ID, &user.Name, &user.Email, &user.Role, &user.CreatedAt)
+	if err != nil {
+		return nil, false
+	}
+	return &user, true
 }
 
 func UserFromContext(ctx context.Context) (*User, bool) {
