@@ -41,6 +41,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
   const [newTag, setNewTag] = useState('feature')
   const [newBrief, setNewBrief] = useState('')
 
+  const [briefOpen, setBriefOpen] = useState(false)
   const [editingBrief, setEditingBrief] = useState(false)
   const [briefDraft, setBriefDraft] = useState('')
   const [applied, setApplied] = useState(false)
@@ -71,6 +72,15 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
   useEffect(() => {
     load()
   }, [projectId])
+
+  useEffect(() => {
+    if (!briefOpen) return
+    function onKey(e) {
+      if (e.key === 'Escape') setBriefOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [briefOpen])
 
   async function handleAddCheckpoint(e) {
     e.preventDefault()
@@ -318,55 +328,108 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
         </dl>
       </header>
 
-      {/* Dokumen Brief / PRD dari PM */}
-      <section className="space-y-3 border-b border-[var(--taste-line)] pb-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
-            Dokumen Brief / PRD (dari PM)
-          </h2>
-          <button
-            type="button"
-            onClick={() => setEditingBrief((v) => !v)}
-            className="text-[12px] font-medium text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]"
-          >
-            {editingBrief ? 'Tutup editor' : 'Edit dokumen'}
-          </button>
-        </div>
-
-        {editingBrief ? (
-          <form onSubmit={handleSaveBrief} className="space-y-2.5">
-            <textarea
-              rows={7}
-              value={briefDraft}
-              onChange={(e) => setBriefDraft(e.target.value)}
-              placeholder={'Tulis PRD / brief dari Project Manager di sini...\n\n1. Tujuan:\n2. Scope:\n3. Kriteria Selesai:'}
-              className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white p-3 font-mono text-[13px] leading-[20px] text-[var(--taste-ink)] outline-none focus:border-[var(--taste-blue)]"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingBrief(false)}
-                className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--taste-ink-soft)]"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={busy}
-                className="rounded-[8px] bg-[var(--taste-ink)] px-3.5 py-1.5 text-[12px] font-medium text-white disabled:opacity-50"
-              >
-                Simpan Brief
-              </button>
+      {/* Dokumen Brief / PRD Card (klik buka sidebar kanan) */}
+      <section>
+        <button
+          type="button"
+          onClick={() => setBriefOpen(true)}
+          className="flex w-full items-center justify-between gap-4 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] px-4 py-3.5 text-left transition-colors duration-150 hover:bg-[var(--taste-surface)]"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[8px] bg-[#dbeafe] text-[#1d4ed8]">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+              </svg>
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13px] font-semibold text-[var(--taste-ink)]">
+                Dokumen Brief / PRD (dari PM)
+              </p>
+              <p className="truncate text-[12px] text-[var(--taste-ink-soft)]">
+                {project.brief_doc || project.description || 'Klik untuk membaca atau menulis dokumen PRD project ini.'}
+              </p>
             </div>
-          </form>
-        ) : (
-          <div className="whitespace-pre-wrap text-[14px] leading-[23px] text-[var(--taste-ink-soft)]">
-            {project.brief_doc || (
-              `Latar Belakang\n${project.description || 'Dokumen brief teknis untuk project ini.'}\n\nTarget & Kriteria Selesai\n- Selesaikan seluruh checkpoint di bawah secara bertahap.\n- Pastikan setiap perubahan terverifikasi dan tercatat pada sesi kerja.`
-            )}
           </div>
-        )}
+          <span className="shrink-0 text-[12px] font-medium text-[var(--taste-ink-soft)]">
+            Buka →
+          </span>
+        </button>
       </section>
+
+      {briefOpen && (
+        <div className="fixed inset-0 z-40 flex justify-end bg-black/15" onClick={() => setBriefOpen(false)}>
+          <aside
+            aria-label="Dokumen Brief / PRD"
+            onClick={(e) => e.stopPropagation()}
+            className="flex h-full w-full max-w-[540px] flex-col border-l border-[var(--taste-line)] bg-[var(--taste-ground)]"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--taste-line)] px-6 py-4">
+              <div>
+                <p className="text-[11px] font-medium text-[var(--taste-ink-muted)]">
+                  {project.code} · Dokumen PM
+                </p>
+                <h2 className="text-[15px] font-semibold text-[var(--taste-ink)]">
+                  {project.name}
+                </h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingBrief((v) => !v)}
+                  className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink-soft)] hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
+                >
+                  {editingBrief ? 'Preview' : 'Edit'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBriefOpen(false)}
+                  aria-label="Tutup panel dokumen"
+                  className="rounded-[8px] px-2 py-1 text-[16px] text-[var(--taste-ink-muted)] hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-6">
+              {editingBrief ? (
+                <form onSubmit={handleSaveBrief} className="space-y-3">
+                  <textarea
+                    rows={16}
+                    value={briefDraft}
+                    onChange={(e) => setBriefDraft(e.target.value)}
+                    placeholder={'Tulis PRD / brief dari Project Manager di sini...\n\n1. Tujuan:\n2. Scope:\n3. Kriteria Selesai:'}
+                    className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white p-3.5 font-mono text-[13px] leading-[21px] text-[var(--taste-ink)] outline-none focus:border-[var(--taste-blue)]"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingBrief(false)}
+                      className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--taste-ink-soft)]"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="rounded-[8px] bg-[var(--taste-ink)] px-4 py-1.5 text-[12px] font-medium text-white disabled:opacity-50"
+                    >
+                      Simpan Brief
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="whitespace-pre-wrap text-[14px] leading-[24px] text-[var(--taste-ink-soft)]">
+                  {project.brief_doc || (
+                    `Latar Belakang\n${project.description || 'Dokumen brief teknis untuk project ini.'}\n\nTarget & Kriteria Selesai\n- Selesaikan seluruh checkpoint secara bertahap.\n- Pastikan setiap perubahan terverifikasi dan tercatat pada sesi kerja.`
+                  )}
+                </div>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* Checkpoints */}
       <section className="space-y-4">
