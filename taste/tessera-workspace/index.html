@@ -409,6 +409,136 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
   </div>
 </template>
 
+<template id="app-header" data-name="AppHeader · breadcrumb & search" data-w="720">
+  <style>
+    :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
+    .bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      height: 56px; padding: 0 20px;
+      background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg);
+    }
+    .crumb { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+    .crumb .root { color: var(--taste-ink-soft); }
+    .crumb .sep { color: var(--taste-ink-muted); }
+    .crumb .cur { font-weight: 600; color: var(--taste-ink); }
+    .right { display: flex; align-items: center; gap: 10px; }
+    .search {
+      display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; width: 220px;
+      background: var(--taste-surface); border-radius: var(--taste-radius); font-size: 12px; color: var(--taste-ink-soft);
+    }
+    .search input { border: 0; background: transparent; outline: 0; width: 100%; font: 400 12px var(--taste-sans); color: var(--taste-ink); }
+    .status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; background: var(--taste-green-bg); color: var(--taste-green); font-size: 12px; font-weight: 500; }
+    .dot { width: 7px; height: 7px; border-radius: 99px; background: var(--taste-green); }
+  </style>
+  <header class="bar">
+    <div class="crumb"><span class="root">Mini ERP</span><span class="sep">/</span><span class="cur">Dashboard</span></div>
+    <div class="right">
+      <label class="search">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" placeholder="Cari project atau task...">
+      </label>
+      <span class="status"><span class="dot"></span>Shift aktif</span>
+    </div>
+  </header>
+</template>
+
+<template id="active-shift" data-name="ActiveShiftCard · compact timer pill" data-w="420">
+  <style>
+    :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
+    .pill {
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 12px 14px 14px;
+      background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg);
+    }
+    .left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .dot { width: 8px; height: 8px; border-radius: 99px; background: var(--taste-green); flex-shrink: 0; }
+    .proj { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub { font-size: 11px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; margin-top: 1px; }
+    .right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .timer { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .stop {
+      width: 32px; height: 32px; border-radius: 99px; border: 0; background: var(--taste-ink); color: #fff;
+      display: grid; place-items: center; cursor: pointer;
+      transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease);
+    }
+    .stop:hover { background: #dc2626; }
+    .stop:active { transform: scale(0.94); }
+    .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--taste-surface); }
+    .fill { height: 100%; width: 34%; background: var(--taste-blue); }
+  </style>
+  <div class="pill">
+    <div class="left">
+      <span class="dot" aria-hidden="true"></span>
+      <div><div class="proj">ERP-01 · Core Engine</div><div class="sub">Rp 175.694 · +Rp 10rb</div></div>
+    </div>
+    <div class="right">
+      <span class="timer">00:42:10</span>
+      <button type="button" class="stop" aria-label="Clock-out"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><rect width="10" height="10" rx="2"/></svg></button>
+    </div>
+    <div class="progress"><div class="fill"></div></div>
+  </div>
+</template>
+
+<template id="data-row" data-name="DataRow & TagPill · uniform list rows" data-w="620">
+  <style>
+    :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
+    .list { background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); overflow: hidden; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--taste-line); transition: background 140ms var(--taste-ease); }
+    .row:last-child { border-bottom: 0; }
+    .row:hover { background: var(--taste-surface); }
+    .left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .ring { width: 26px; height: 26px; border-radius: 99px; border: 2px solid var(--taste-line); border-top-color: var(--taste-blue); display: grid; place-items: center; font: 600 11px var(--taste-sans); flex-shrink: 0; }
+    .title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta { font-size: 12px; color: var(--taste-ink-muted); }
+    .right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .tag { font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 99px; }
+    .t-feat { background: #dbeafe; color: #1d4ed8; }
+    .t-bug { background: #fee2e2; color: #b91c1c; }
+    .t-ref { background: #ffedd5; color: #c2410c; }
+    button { font: 500 12px var(--taste-sans); color: var(--taste-ink); background: #fff; border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 5px 10px; cursor: pointer; }
+  </style>
+  <div class="list">
+    <div class="row"><div class="left"><span class="ring">1</span><div><div class="title">Implementasi endpoint Clock-in/out</div><div class="meta">ERP-01 · 30 menit</div></div></div><div class="right"><span class="tag t-feat">feature</span><button type="button">Clock-in</button></div></div>
+    <div class="row"><div class="left"><span class="ring" style="border-top-color:#ef4444">2</span><div><div class="title">Perbaiki deadlock SQLite MaxOpenConns(1)</div><div class="meta">ERP-01 · 30 menit</div></div></div><div class="right"><span class="tag t-bug">bugfix</span><button type="button">Clock-in</button></div></div>
+    <div class="row"><div class="left"><span class="ring" style="border-top-color:#f97316">3</span><div><div class="title">Ekstrak helper httpx.WriteJSON</div><div class="meta">BOS-01 · 60 menit</div></div></div><div class="right"><span class="tag t-ref">refactor</span><button type="button">Clock-in</button></div></div>
+  </div>
+</template>
+
+<template id="form-modal" data-name="FormModal · simple create project" data-w="440">
+  <style>
+    :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
+    .modal { background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); padding: 20px; display: grid; gap: 14px; }
+    .head { display: flex; justify-content: space-between; align-items: center; }
+    .head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+    .close { border: 0; background: transparent; color: var(--taste-ink-muted); font-size: 18px; cursor: pointer; }
+    input { font: 400 13px var(--taste-sans); color: var(--taste-ink); background: #fff; border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 9px 11px; outline: 0; width: 100%; box-sizing: border-box; }
+    input:focus { border-color: var(--taste-blue); }
+    .row-id { display: grid; grid-template-columns: 96px 1fr; gap: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { font: 500 12px var(--taste-sans); color: var(--taste-ink-soft); background: var(--taste-surface); border: 1px solid transparent; border-radius: 99px; padding: 4px 10px; cursor: pointer; }
+    .chip.active { background: var(--taste-ink); color: #fff; }
+    .swatches { display: flex; align-items: center; gap: 8px; }
+    .sw { width: 20px; height: 20px; border-radius: 99px; border: 2px solid #fff; outline: 1px solid var(--taste-line); cursor: pointer; }
+    .sw.active { outline: 2px solid var(--taste-ink); outline-offset: 1px; }
+    .summary { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-radius: var(--taste-radius); background: var(--taste-surface); font-size: 12px; color: var(--taste-ink-soft); }
+    .summary b { color: var(--taste-ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; }
+    button.act { font: 500 13px var(--taste-sans); border-radius: var(--taste-radius); padding: 7px 14px; cursor: pointer; border: 1px solid var(--taste-line); background: #fff; color: var(--taste-ink); }
+    button.act.primary { background: var(--taste-ink); border-color: var(--taste-ink); color: #fff; }
+  </style>
+  <form class="modal">
+    <div class="head"><h3>New project</h3><button type="button" class="close" aria-label="Tutup">×</button></div>
+    <div class="row-id"><input type="text" value="ERP-02" placeholder="Kode"><input type="text" placeholder="Nama project"></div>
+    <div class="chips"><button type="button" class="chip" data-rate="75000">Rp 75rb</button><button type="button" class="chip active" data-rate="150000">Rp 150rb</button><button type="button" class="chip" data-rate="250000">Rp 250rb</button></div>
+    <div class="chips"><button type="button" class="chip" data-budget="10">10 jam</button><button type="button" class="chip active" data-budget="20">20 jam</button><button type="button" class="chip" data-budget="40">40 jam</button></div>
+    <div class="swatches"><button type="button" class="sw active" style="background:#2563eb"></button><button type="button" class="sw" style="background:#16a34a"></button><button type="button" class="sw" style="background:#f97316"></button><button type="button" class="sw" style="background:#ef4444"></button><button type="button" class="sw" style="background:#0f172a"></button></div>
+    <input type="text" placeholder="Path repo lokal (opsional)">
+    <div class="summary"><span>Estimasi total</span><b class="est">Rp 3.000.000</b></div>
+    <div class="actions"><button type="button" class="act">Batal</button><button type="submit" class="act primary">Simpan</button></div>
+  </form>
+</template>
+
 <script>
   taste.setup('tabs', (root) => {
     const btns = Array.from(root.querySelectorAll('button'));
