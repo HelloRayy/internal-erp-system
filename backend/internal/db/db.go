@@ -120,6 +120,7 @@ CREATE TABLE IF NOT EXISTS milestone_bonuses (
 	// Idempotent migrations for existing databases.
 	_, _ = conn.Exec(`ALTER TABLE activity_logs ADD COLUMN mouse_clicks_count INTEGER NOT NULL DEFAULT 0`)
 	_, _ = conn.Exec(`ALTER TABLE projects ADD COLUMN budget_hours REAL NOT NULL DEFAULT 0`)
+	_, _ = conn.Exec(`ALTER TABLE projects ADD COLUMN brief_doc TEXT NOT NULL DEFAULT ''`)
 	_, _ = conn.Exec(`ALTER TABLE schedules ADD COLUMN tag TEXT NOT NULL DEFAULT 'feature'`)
 	_, _ = conn.Exec(`
 CREATE TABLE IF NOT EXISTS project_expenses (

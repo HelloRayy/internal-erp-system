@@ -7,6 +7,7 @@ import {
   getProjectReport,
   listProjectSchedules,
   patchSchedule,
+  updateProject,
 } from '../api'
 import { formatMoney, formatRate, formatShortDuration } from '../lib/format'
 
@@ -40,6 +41,10 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
   const [newTag, setNewTag] = useState('feature')
   const [newBrief, setNewBrief] = useState('')
 
+  const [editingBrief, setEditingBrief] = useState(false)
+  const [briefDraft, setBriefDraft] = useState('')
+  const [applied, setApplied] = useState(false)
+
   async function load() {
     if (!projectId) return
     setError('')
@@ -52,6 +57,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
         getActiveSession(),
       ])
       setProject(prjRes.project)
+      setBriefDraft(prjRes.project?.brief_doc || '')
       setCheckpoints(schRes.schedules || [])
       setSessions((repRes.sessions || []).slice(0, 6))
       setActiveSession(sessRes.active ? sessRes.session : null)
@@ -97,6 +103,66 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
       await load()
     } catch (err) {
       setError(err.message)
+    }
+  }
+
+  async function handleSaveBrief(e) {
+    e.preventDefault()
+    if (!project) return
+    setBusy(true)
+    setError('')
+    try {
+      await updateProject(project.id, {
+        code: project.code,
+        name: project.name,
+        description: project.description || '',
+        brief_doc: briefDraft,
+        repo_path: project.repo_path || '',
+        hourly_rate: project.hourly_rate,
+        budget_hours: project.budget_hours || 0,
+        currency: project.currency || 'IDR',
+        color: project.color || '#2563eb',
+        status: project.status || 'active',
+      })
+      setEditingBrief(false)
+      await load()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleApplyProject() {
+    if (!project) return
+    setBusy(true)
+    setError('')
+    try {
+      if (project.status !== 'active') {
+        await updateProject(project.id, {
+          code: project.code,
+          name: project.name,
+          description: project.description || '',
+          brief_doc: project.brief_doc || '',
+          repo_path: project.repo_path || '',
+          hourly_rate: project.hourly_rate,
+          budget_hours: project.budget_hours || 0,
+          currency: project.currency || 'IDR',
+          color: project.color || '#2563eb',
+          status: 'active',
+        })
+      }
+      setApplied(true)
+      if (!activeSession) {
+        await clockIn({ project_id: project.id })
+        onOpenTimer()
+      } else {
+        await load()
+      }
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -251,6 +317,56 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
           )}
         </dl>
       </header>
+
+      {/* Dokumen Brief / PRD dari PM */}
+      <section className="space-y-3 border-b border-[var(--taste-line)] pb-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+            Dokumen Brief / PRD (dari PM)
+          </h2>
+          <button
+            type="button"
+            onClick={() => setEditingBrief((v) => !v)}
+            className="text-[12px] font-medium text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]"
+          >
+            {editingBrief ? 'Tutup editor' : 'Edit dokumen'}
+          </button>
+        </div>
+
+        {editingBrief ? (
+          <form onSubmit={handleSaveBrief} className="space-y-2.5">
+            <textarea
+              rows={7}
+              value={briefDraft}
+              onChange={(e) => setBriefDraft(e.target.value)}
+              placeholder={'Tulis PRD / brief dari Project Manager di sini...\n\n1. Tujuan:\n2. Scope:\n3. Kriteria Selesai:'}
+              className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white p-3 font-mono text-[13px] leading-[20px] text-[var(--taste-ink)] outline-none focus:border-[var(--taste-blue)]"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingBrief(false)}
+                className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--taste-ink-soft)]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={busy}
+                className="rounded-[8px] bg-[var(--taste-ink)] px-3.5 py-1.5 text-[12px] font-medium text-white disabled:opacity-50"
+              >
+                Simpan Brief
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="whitespace-pre-wrap text-[14px] leading-[23px] text-[var(--taste-ink-soft)]">
+            {project.brief_doc || (
+              `Latar Belakang\n${project.description || 'Dokumen brief teknis untuk project ini.'}\n\nTarget & Kriteria Selesai\n- Selesaikan seluruh checkpoint di bawah secara bertahap.\n- Pastikan setiap perubahan terverifikasi dan tercatat pada sesi kerja.`
+            )}
+          </div>
+        )}
+      </section>
 
       {/* Checkpoints */}
       <section className="space-y-4">
@@ -413,6 +529,39 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
           </ul>
         </section>
       )}
+
+      {/* Applied This Project footer */}
+      <footer className="flex flex-col gap-3 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-surface)]/50 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-[14px] font-semibold text-[var(--taste-ink)]">
+            {applied || isCurrentShift ? 'Applied to this project' : 'Siap kerjakan brief dari PM ini?'}
+          </p>
+          <p className="mt-0.5 text-[12px] text-[var(--taste-ink-soft)]">
+            {isCurrentShift
+              ? 'Shift kamu sedang berjalan di project ini.'
+              : 'Klik tombol di kanan untuk menerima project dan langsung mulai shift (Clock-in).'}
+          </p>
+        </div>
+
+        {isCurrentShift ? (
+          <button
+            type="button"
+            onClick={onOpenTimer}
+            className="shrink-0 rounded-[8px] bg-[var(--taste-green-bg)] px-4 py-2 text-[13px] font-medium text-[var(--taste-green)]"
+          >
+            Applied · Buka Timer
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={busy || Boolean(activeSession)}
+            onClick={handleApplyProject}
+            className="shrink-0 rounded-[8px] bg-[var(--taste-ink)] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {activeSession ? 'Selesaikan shift aktif dulu' : 'Applied this project'}
+          </button>
+        )}
+      </footer>
     </article>
   )
 }

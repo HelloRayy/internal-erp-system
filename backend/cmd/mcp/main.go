@@ -145,6 +145,7 @@ func toolsList() []toolDef {
 					"code":        map[string]any{"type": "string", "description": "Kode unik singkat, misal PRJ-01."},
 					"name":        map[string]any{"type": "string", "description": "Nama project."},
 					"description": map[string]any{"type": "string", "description": "Brief atau deskripsi singkat."},
+					"brief_doc":   map[string]any{"type": "string", "description": "Dokumen PRD/brief lengkap dari PM (opsional)."},
 					"repo_path":   map[string]any{"type": "string", "description": "Path absolut folder repo lokal."},
 					"hourly_rate":  map[string]any{"type": "number", "description": "Tarif per jam."},
 					"budget_hours": map[string]any{"type": "number", "description": "Target budget jam project (opsional)."},
