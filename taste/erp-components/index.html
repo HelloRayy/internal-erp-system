@@ -225,32 +225,27 @@ Avoid:    gradients, heavy drop shadows, neon badges, nested cluttered forms
   </div>
 </template>
 
-<template id="form-modal" data-name="5. FormModal · create project UX baru" data-w="480">
+<template id="form-modal" data-name="5. FormModal · simple create project" data-w="440">
   <style>
     :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
     .modal {
       background: var(--taste-ground);
       border: 1px solid var(--taste-line);
       border-radius: var(--taste-radius-lg);
-      padding: 20px; display: grid; gap: 16px;
+      padding: 20px; display: grid; gap: 14px;
     }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .head { display: flex; justify-content: space-between; align-items: center; }
     .head h3 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-    .head p { margin: 2px 0 0; font-size: 12px; color: var(--taste-ink-soft); }
     .close { border: 0; background: transparent; color: var(--taste-ink-muted); font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
     .close:hover { background: var(--taste-surface); color: var(--taste-ink); }
-    .section { display: grid; gap: 10px; }
-    .sec-lbl { font-size: 11px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; color: var(--taste-ink-muted); }
-    .field { display: grid; gap: 5px; }
-    label { font-size: 12px; font-weight: 500; color: var(--taste-ink-soft); }
-    input, select {
+    input {
       font: 400 13px var(--taste-sans); color: var(--taste-ink);
       background: #fff; border: 1px solid var(--taste-line); border-radius: var(--taste-radius);
-      padding: 8px 10px; outline: 0; width: 100%; box-sizing: border-box;
+      padding: 9px 11px; outline: 0; width: 100%; box-sizing: border-box;
       transition: border-color 140ms var(--taste-ease);
     }
-    input:focus, select:focus { border-color: var(--taste-blue); }
-    .row-id { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+    input:focus { border-color: var(--taste-blue); }
+    .row-id { display: grid; grid-template-columns: 96px 1fr; gap: 8px; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip {
       font: 500 12px var(--taste-sans); color: var(--taste-ink-soft);
@@ -261,15 +256,15 @@ Avoid:    gradients, heavy drop shadows, neon badges, nested cluttered forms
     .chip:hover { color: var(--taste-ink); border-color: #d4d4d4; }
     .chip.active { background: var(--taste-ink); color: #fff; }
     .swatches { display: flex; align-items: center; gap: 8px; }
-    .sw { width: 22px; height: 22px; border-radius: 99px; border: 2px solid #fff; outline: 1px solid var(--taste-line); cursor: pointer; }
+    .sw { width: 20px; height: 20px; border-radius: 99px; border: 2px solid #fff; outline: 1px solid var(--taste-line); cursor: pointer; }
     .sw.active { outline: 2px solid var(--taste-ink); outline-offset: 1px; }
     .summary {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 12px; border-radius: var(--taste-radius);
-      background: var(--taste-surface); font-size: 12px;
+      padding: 9px 12px; border-radius: var(--taste-radius);
+      background: var(--taste-surface); font-size: 12px; color: var(--taste-ink-soft);
     }
-    .summary b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .actions { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--taste-line); padding-top: 12px; }
+    .summary b { color: var(--taste-ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 2px; }
     button.act {
       font: 500 13px var(--taste-sans); border-radius: var(--taste-radius);
       padding: 7px 14px; cursor: pointer; border: 1px solid var(--taste-line); background: #fff; color: var(--taste-ink);
@@ -282,55 +277,45 @@ Avoid:    gradients, heavy drop shadows, neon badges, nested cluttered forms
   </style>
   <form class="modal">
     <div class="head">
-      <div>
-        <h3>New project</h3>
-        <p>Buat project baru dengan preset tarif dan budget jam.</p>
-      </div>
+      <h3>New project</h3>
       <button type="button" class="close" aria-label="Tutup">×</button>
     </div>
 
-    <div class="section">
-      <div class="sec-lbl">Identitas</div>
-      <div class="row-id">
-        <div class="field"><label>Kode</label><input type="text" value="ERP-02"></div>
-        <div class="field"><label>Nama project</label><input type="text" placeholder="Contoh: Portal Internal"></div>
-      </div>
-      <div class="swatches" aria-label="Warna project">
-        <span style="font-size:12px;color:#6b6b6b;margin-right:4px">Warna</span>
-        <button type="button" class="sw active" style="background:#2563eb" data-color="#2563eb" aria-label="Biru"></button>
-        <button type="button" class="sw" style="background:#16a34a" data-color="#16a34a" aria-label="Hijau"></button>
-        <button type="button" class="sw" style="background:#f97316" data-color="#f97316" aria-label="Oranye"></button>
-        <button type="button" class="sw" style="background:#ef4444" data-color="#ef4444" aria-label="Merah"></button>
-        <button type="button" class="sw" style="background:#0f172a" data-color="#0f172a" aria-label="Gelap"></button>
-      </div>
+    <div class="row-id">
+      <input type="text" value="ERP-02" placeholder="Kode" aria-label="Kode project">
+      <input type="text" placeholder="Nama project" aria-label="Nama project">
     </div>
 
-    <div class="section">
-      <div class="sec-lbl">Tarif & Budget</div>
-      <div class="chips" data-group="rate">
-        <button type="button" class="chip" data-rate="75000">Rp 75rb · Kecil</button>
-        <button type="button" class="chip active" data-rate="150000">Rp 150rb · Sedang</button>
-        <button type="button" class="chip" data-rate="250000">Rp 250rb · Berat</button>
-      </div>
-      <div class="chips" data-group="budget">
-        <button type="button" class="chip" data-budget="10">10 jam</button>
-        <button type="button" class="chip active" data-budget="20">20 jam</button>
-        <button type="button" class="chip" data-budget="40">40 jam</button>
-      </div>
-      <div class="summary">
-        <span>Estimasi nilai project</span>
-        <b class="est">Rp 3.000.000</b>
-      </div>
+    <div class="chips" data-group="rate">
+      <button type="button" class="chip" data-rate="75000">Rp 75rb</button>
+      <button type="button" class="chip active" data-rate="150000">Rp 150rb</button>
+      <button type="button" class="chip" data-rate="250000">Rp 250rb</button>
     </div>
 
-    <div class="field">
-      <label>Path repo lokal (opsional)</label>
-      <input type="text" placeholder="/home/rayhan/Windows-D/project/...">
+    <div class="chips" data-group="budget">
+      <button type="button" class="chip" data-budget="10">10 jam</button>
+      <button type="button" class="chip active" data-budget="20">20 jam</button>
+      <button type="button" class="chip" data-budget="40">40 jam</button>
+    </div>
+
+    <div class="swatches" aria-label="Warna project">
+      <button type="button" class="sw active" style="background:#2563eb" data-color="#2563eb" aria-label="Biru"></button>
+      <button type="button" class="sw" style="background:#16a34a" data-color="#16a34a" aria-label="Hijau"></button>
+      <button type="button" class="sw" style="background:#f97316" data-color="#f97316" aria-label="Oranye"></button>
+      <button type="button" class="sw" style="background:#ef4444" data-color="#ef4444" aria-label="Merah"></button>
+      <button type="button" class="sw" style="background:#0f172a" data-color="#0f172a" aria-label="Gelap"></button>
+    </div>
+
+    <input type="text" placeholder="Path repo lokal (opsional)" aria-label="Path repo lokal">
+
+    <div class="summary">
+      <span>Estimasi total</span>
+      <b class="est">Rp 3.000.000</b>
     </div>
 
     <div class="actions">
       <button type="button" class="act">Batal</button>
-      <button type="submit" class="act primary">Simpan project</button>
+      <button type="submit" class="act primary">Simpan</button>
     </div>
   </form>
 </template>
