@@ -173,7 +173,7 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
                 onClick={handleQuickStop}
                 aria-label="Clock-out cepat"
                 title="Clock-out"
-                className="grid h-8 w-8 place-items-center rounded-full bg-[var(--taste-ink)] text-white transition-colors duration-150 hover:bg-[#dc2626] active:scale-[0.94] disabled:opacity-50"
+                className="grid h-8 w-8 place-items-center rounded-full bg-[var(--taste-blue)] text-white transition-colors duration-150 hover:bg-[#dc2626] active:scale-[0.94] disabled:opacity-50"
               >
                 <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
                   <rect width="10" height="10" rx="2" />
@@ -354,7 +354,7 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
                         e.stopPropagation()
                         handleClockIn(p.id)
                       }}
-                      className="w-full rounded-[8px] bg-[var(--taste-ink)] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="w-full rounded-[8px] bg-[var(--taste-blue)] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Clock-in
                     </button>

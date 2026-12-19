@@ -256,7 +256,7 @@ export default function ReportsPage() {
             type="button"
             disabled={!report}
             onClick={() => window.print()}
-            className="rounded-[8px] bg-[var(--taste-ink)] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#2e2e2e] disabled:opacity-40"
+            className="rounded-[8px] bg-[var(--taste-blue)] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] disabled:opacity-40"
           >
             Print / PDF
           </button>
@@ -432,7 +432,7 @@ export default function ReportsPage() {
                 <button
                   type="submit"
                   disabled={savingBonus}
-                  className="rounded-[8px] bg-[var(--taste-ink)] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#2e2e2e] disabled:opacity-50"
+                  className="rounded-[8px] bg-[var(--taste-blue)] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] disabled:opacity-50"
                 >
                   {savingBonus ? 'Menyimpan...' : '+ Tambah Bonus'}
                 </button>
@@ -502,7 +502,7 @@ export default function ReportsPage() {
                 <button
                   type="submit"
                   disabled={savingExpense}
-                  className="rounded-[8px] bg-[var(--taste-ink)] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#2e2e2e] disabled:opacity-50"
+                  className="rounded-[8px] bg-[var(--taste-blue)] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] disabled:opacity-50"
                 >
                   {savingExpense ? 'Menyimpan...' : '+ Tambah Biaya'}
                 </button>
@@ -562,7 +562,7 @@ export default function ReportsPage() {
                 <button
                   type="submit"
                   disabled={savingInvoice}
-                  className="rounded-[8px] bg-[var(--taste-ink)] px-4 py-1.5 text-[12px] font-medium text-white hover:bg-[#2e2e2e] disabled:opacity-50"
+                  className="rounded-[8px] bg-[var(--taste-blue)] px-4 py-1.5 text-[12px] font-medium text-white hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] disabled:opacity-50"
                 >
                   {savingInvoice ? 'Menyimpan...' : 'Simpan Rekap / Invoice'}
                 </button>

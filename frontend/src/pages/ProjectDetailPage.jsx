@@ -234,7 +234,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
               type="button"
               disabled={busy || Boolean(activeSession)}
               onClick={() => handleClockIn(null)}
-              className="rounded-[8px] bg-[var(--taste-ink)] px-3.5 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-[8px] bg-[var(--taste-blue)] px-3.5 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Clock-in Project
             </button>
@@ -390,7 +390,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
                     <button
                       type="submit"
                       disabled={busy}
-                      className="rounded-[8px] bg-[var(--taste-ink)] px-4 py-1.5 text-[12px] font-medium text-white disabled:opacity-50"
+                      className="rounded-[8px] bg-[var(--taste-blue)] px-4 py-1.5 text-[12px] font-medium text-white disabled:opacity-50"
                     >
                       Simpan Brief
                     </button>
@@ -539,7 +539,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
             type="button"
             disabled={busy || Boolean(activeSession)}
             onClick={handleApplyProject}
-            className="shrink-0 rounded-[8px] bg-[var(--taste-ink)] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+            className="shrink-0 rounded-[8px] bg-[var(--taste-blue)] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {activeSession ? 'Selesaikan shift aktif dulu' : 'Applied this project'}
           </button>

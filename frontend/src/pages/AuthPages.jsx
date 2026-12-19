@@ -111,7 +111,7 @@ export function SetupForm({ onSuccess }) {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-[8px] bg-[var(--taste-ink)] px-3 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.98] disabled:opacity-50"
+            className="w-full rounded-[8px] bg-[var(--taste-blue)] px-3 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.98] disabled:opacity-50"
           >
             {submitting ? 'Menyimpan...' : 'Buat Akun & Masuk'}
           </button>
@@ -187,7 +187,7 @@ export function LoginForm({ onSuccess }) {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-[8px] bg-[var(--taste-ink)] px-3 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.98] disabled:opacity-50"
+            className="w-full rounded-[8px] bg-[var(--taste-blue)] px-3 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.98] disabled:opacity-50"
           >
             {submitting ? 'Memeriksa...' : 'Masuk'}
           </button>

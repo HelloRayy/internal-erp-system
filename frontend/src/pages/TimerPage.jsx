@@ -203,7 +203,7 @@ export default function TimerPage({ searchQuery = '' }) {
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded-[8px] border border-[var(--taste-ink)] bg-[var(--taste-ink)] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.98] disabled:opacity-50"
+                className="rounded-[8px] border border-[var(--taste-blue)] bg-[var(--taste-blue)] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.98] disabled:opacity-50"
               >
                 {busy ? 'Menutup...' : 'Clock-out'}
               </button>

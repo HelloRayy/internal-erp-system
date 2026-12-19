@@ -191,7 +191,7 @@ export default function SchedulePage({ searchQuery = '', newTaskSignal = 0, onCl
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="h-[34px] rounded-[8px] bg-[var(--taste-ink)] px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97]"
+            className="h-[34px] rounded-[8px] bg-[var(--taste-blue)] px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.97]"
           >
             + New task
           </button>
@@ -287,7 +287,7 @@ export default function SchedulePage({ searchQuery = '', newTaskSignal = 0, onCl
                     <button
                       type="button"
                       onClick={() => handleClockIn(item)}
-                      className="rounded-[8px] bg-[var(--taste-ink)] px-2.5 py-1 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97]"
+                      className="rounded-[8px] bg-[var(--taste-blue)] px-2.5 py-1 text-[12px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.97]"
                     >
                       Clock-in
                     </button>
@@ -369,7 +369,7 @@ export default function SchedulePage({ searchQuery = '', newTaskSignal = 0, onCl
                     onClick={() => setTargetMinutes(mOpt)}
                     className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors ${
                       active
-                        ? 'bg-[var(--taste-ink)] text-white'
+                        ? 'bg-[var(--taste-blue)] text-white'
                         : 'bg-[var(--taste-surface)] text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
                     }`}
                   >
@@ -389,7 +389,7 @@ export default function SchedulePage({ searchQuery = '', newTaskSignal = 0, onCl
                     onClick={() => setTag(tOpt)}
                     className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                       active
-                        ? 'bg-[var(--taste-ink)] text-white'
+                        ? 'bg-[var(--taste-blue)] text-white'
                         : 'bg-[var(--taste-surface)] text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
                     }`}
                   >
@@ -419,7 +419,7 @@ export default function SchedulePage({ searchQuery = '', newTaskSignal = 0, onCl
               <button
                 type="submit"
                 disabled={saving || projects.length === 0}
-                className="rounded-[8px] bg-[var(--taste-ink)] px-3.5 py-1.5 text-[13px] font-medium text-white hover:bg-[#2e2e2e] disabled:opacity-50"
+                className="rounded-[8px] bg-[var(--taste-blue)] px-3.5 py-1.5 text-[13px] font-medium text-white hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] disabled:opacity-50"
               >
                 {saving ? 'Menyimpan...' : 'Simpan'}
               </button>
