@@ -157,6 +157,12 @@ export default function DashboardPage({ user, onNavigate }) {
                 </span>
               </div>
               <div>
+                <span className="block text-xs text-neutral-600">Bonus Ketikan</span>
+                <span className="font-mono text-base font-semibold">
+                  {formatMoney(activeSession.typing_bonus || 0, activeSession.currency)}
+                </span>
+              </div>
+              <div>
                 <span className="block text-xs text-neutral-600">Tarif Snapshot</span>
                 <span>{formatRate(activeSession.hourly_rate_snapshot, activeSession.currency)}</span>
               </div>

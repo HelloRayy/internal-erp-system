@@ -5,13 +5,25 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-
-	"internal-erp/backend/internal/httpx"
+	"strconv"
 	"strings"
 	"time"
 
 	"internal-erp/backend/internal/auth"
+	"internal-erp/backend/internal/httpx"
 )
+
+const (
+	typingBonusStep   = 1000
+	typingBonusAmount = 10000.0
+)
+
+func calcTypingBonus(keystrokes int) float64 {
+	if keystrokes < typingBonusStep {
+		return 0
+	}
+	return float64(keystrokes/typingBonusStep) * typingBonusAmount
+}
 
 type ActiveSession struct {
 	ID                 int64      `json:"id"`
@@ -32,6 +44,7 @@ type ActiveSession struct {
 	EndReason          *string    `json:"end_reason"`
 	ActiveSeconds      int        `json:"active_seconds"`
 	EarnedAmount       float64    `json:"earned_amount"`
+	TypingBonus        float64    `json:"typing_bonus"`
 	IdleSeconds        int        `json:"idle_seconds"`
 	IdleTimeoutSeconds int        `json:"idle_timeout_seconds"`
 	KeystrokeCount     int        `json:"keystroke_count"`
@@ -226,11 +239,32 @@ func (h *Handler) ClockOut(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
+	var totalKeys int
+	_ = h.db.QueryRowContext(
+		r.Context(),
+		`SELECT COALESCE(SUM(keystroke_count), 0) FROM activity_logs WHERE session_id = ?`,
+		active.ID,
+	).Scan(&totalKeys)
+	typingBonus := calcTypingBonus(totalKeys)
+	if typingBonus > 0 {
+		_, _ = h.db.ExecContext(
+			r.Context(),
+			`INSERT INTO milestone_bonuses (project_id, title, amount, currency, note)
+			 VALUES (?, ?, ?, ?, ?)`,
+			active.ProjectID,
+			"Bonus Produktivitas Ketikan",
+			typingBonus,
+			active.Currency,
+			"Otomatis dari sesi #"+strconv.FormatInt(active.ID, 10)+" ("+strconv.Itoa(totalKeys)+" ketikan)",
+		)
+	}
+
 	active.EndedAt = &now
 	reason := "manual"
 	active.EndReason = &reason
 	active.ActiveSeconds = activeSeconds
 	active.EarnedAmount = earned
+	active.TypingBonus = typingBonus
 	active.ClosingNote = closingNote
 
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
@@ -358,6 +392,7 @@ func (h *Handler) getActiveSession(r *http.Request, userID int64) (*ActiveSessio
 	s.MouseClicksCount += pClicks
 	s.FileChangesCount += pFiles
 	s.GitCommitsCount += pCommits
+	s.TypingBonus = calcTypingBonus(s.KeystrokeCount)
 
 	return &s, nil
 }
