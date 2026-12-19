@@ -7,6 +7,7 @@ import {
   listSchedules,
   patchSchedule,
 } from '../api'
+import AlertDialog from '../components/AlertDialog'
 
 function todayISO() {
   const now = new Date()
@@ -43,6 +44,8 @@ export default function SchedulePage({ searchQuery = '', newTaskSignal = 0, onCl
 
   const [modalOpen, setModalOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
   const [projectId, setProjectId] = useState('')
   const [title, setTitle] = useState('')
   const [targetMinutes, setTargetMinutes] = useState('60')
@@ -146,14 +149,23 @@ export default function SchedulePage({ searchQuery = '', newTaskSignal = 0, onCl
     }
   }
 
-  async function handleDelete(item) {
-    if (!window.confirm(`Hapus jadwal "${item.title}"?`)) return
+  function handleDelete(item) {
+    setConfirmDelete(item)
+  }
+
+  async function confirmDeleteSchedule() {
+    if (!confirmDelete) return
+    setDeleting(true)
     setError('')
     try {
-      await deleteSchedule(item.id)
+      await deleteSchedule(confirmDelete.id)
+      setConfirmDelete(null)
       await loadAll(date)
     } catch (err) {
       setError(err.message)
+      setConfirmDelete(null)
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -427,6 +439,22 @@ export default function SchedulePage({ searchQuery = '', newTaskSignal = 0, onCl
           </form>
         </div>
       )}
+
+      <AlertDialog
+        open={Boolean(confirmDelete)}
+        title="Hapus jadwal?"
+        description={
+          confirmDelete
+            ? `Jadwal "${confirmDelete.title}" akan dihapus dari daftar tanggal ${date}.`
+            : ''
+        }
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        tone="danger"
+        loading={deleting}
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={confirmDeleteSchedule}
+      />
     </section>
   )
 }

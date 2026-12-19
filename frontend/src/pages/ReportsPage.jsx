@@ -10,6 +10,7 @@ import {
   listProjects,
   patchProjectInvoice,
 } from '../api'
+import AlertDialog from '../components/AlertDialog'
 import { formatMoney, formatShortDuration } from '../lib/format'
 
 const SUB_TABS = [
@@ -41,6 +42,8 @@ export default function ReportsPage() {
 
   const [invoiceLabel, setInvoiceLabel] = useState('')
   const [savingInvoice, setSavingInvoice] = useState(false)
+  const [confirmTarget, setConfirmTarget] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     listProjects()
@@ -100,15 +103,13 @@ export default function ReportsPage() {
     }
   }
 
-  async function handleDeleteBonus(bonusId) {
-    if (!window.confirm('Hapus bonus milestone ini?')) return
-    setError('')
-    try {
-      await deleteProjectBonus(projectId, bonusId)
-      await loadReport(projectId, from, to)
-    } catch (err) {
-      setError(err.message)
-    }
+  function handleDeleteBonus(bonusId) {
+    setConfirmTarget({
+      type: 'bonus',
+      id: bonusId,
+      title: 'Hapus bonus milestone?',
+      description: 'Bonus milestone ini akan dihapus dari perhitungan total project.',
+    })
   }
 
   async function handleAddExpense(e) {
@@ -134,15 +135,13 @@ export default function ReportsPage() {
     }
   }
 
-  async function handleDeleteExpense(expenseId) {
-    if (!window.confirm('Hapus biaya ini?')) return
-    setError('')
-    try {
-      await deleteProjectExpense(projectId, expenseId)
-      await loadReport(projectId, from, to)
-    } catch (err) {
-      setError(err.message)
-    }
+  function handleDeleteExpense(expenseId) {
+    setConfirmTarget({
+      type: 'expense',
+      id: expenseId,
+      title: 'Hapus biaya / expense?',
+      description: 'Catatan biaya ini akan dihapus dari rekap pengeluaran project.',
+    })
   }
 
   async function handleCreateInvoice(e) {
@@ -178,14 +177,34 @@ export default function ReportsPage() {
     }
   }
 
-  async function handleDeleteInvoice(invoiceId) {
-    if (!window.confirm('Hapus rekap/invoice ini?')) return
+  function handleDeleteInvoice(invoiceId) {
+    setConfirmTarget({
+      type: 'invoice',
+      id: invoiceId,
+      title: 'Hapus rekap / invoice?',
+      description: 'Rekap atau invoice ini akan dihapus dari daftar tagihan project.',
+    })
+  }
+
+  async function confirmDeleteTarget() {
+    if (!confirmTarget) return
+    setDeleting(true)
     setError('')
     try {
-      await deleteProjectInvoice(projectId, invoiceId)
+      if (confirmTarget.type === 'bonus') {
+        await deleteProjectBonus(projectId, confirmTarget.id)
+      } else if (confirmTarget.type === 'expense') {
+        await deleteProjectExpense(projectId, confirmTarget.id)
+      } else if (confirmTarget.type === 'invoice') {
+        await deleteProjectInvoice(projectId, confirmTarget.id)
+      }
+      setConfirmTarget(null)
       await loadReport(projectId, from, to)
     } catch (err) {
       setError(err.message)
+      setConfirmTarget(null)
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -611,6 +630,18 @@ export default function ReportsPage() {
           )}
         </div>
       )}
+
+      <AlertDialog
+        open={Boolean(confirmTarget)}
+        title={confirmTarget?.title || ''}
+        description={confirmTarget?.description || ''}
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        tone="danger"
+        loading={deleting}
+        onCancel={() => setConfirmTarget(null)}
+        onConfirm={confirmDeleteTarget}
+      />
     </section>
   )
 }

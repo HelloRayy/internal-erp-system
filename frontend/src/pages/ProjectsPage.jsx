@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createProject, deleteProject, listProjects, updateProject } from '../api'
+import AlertDialog from '../components/AlertDialog'
 import { formatMoney, formatRate } from '../lib/format'
 
 const EMPTY_FORM = {
@@ -33,6 +34,8 @@ export default function ProjectsPage({ searchQuery = '', onOpenProject }) {
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   async function load() {
     setError('')
@@ -128,14 +131,23 @@ export default function ProjectsPage({ searchQuery = '', onOpenProject }) {
     }
   }
 
-  async function handleDelete(project) {
-    if (!window.confirm(`Hapus project ${project.code} - ${project.name}?`)) return
+  function handleDelete(project) {
+    setConfirmDelete(project)
+  }
+
+  async function confirmDeleteProject() {
+    if (!confirmDelete) return
+    setDeleting(true)
     setError('')
     try {
-      await deleteProject(project.id)
+      await deleteProject(confirmDelete.id)
+      setConfirmDelete(null)
       await load()
     } catch (err) {
       setError(err.message)
+      setConfirmDelete(null)
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -500,6 +512,22 @@ export default function ProjectsPage({ searchQuery = '', onOpenProject }) {
           </form>
         </div>
       )}
+
+      <AlertDialog
+        open={Boolean(confirmDelete)}
+        title="Hapus project?"
+        description={
+          confirmDelete
+            ? `Project ${confirmDelete.code} (${confirmDelete.name}) beserta data terkait akan dihapus permanen.`
+            : ''
+        }
+        confirmLabel="Hapus"
+        cancelLabel="Batal"
+        tone="danger"
+        loading={deleting}
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={confirmDeleteProject}
+      />
     </section>
   )
 }
