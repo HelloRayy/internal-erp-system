@@ -38,7 +38,6 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
 
   const [newTitle, setNewTitle] = useState('')
   const [newTag, setNewTag] = useState('feature')
-  const [newMinutes, setNewMinutes] = useState('60')
   const [newBrief, setNewBrief] = useState('')
 
   async function load() {
@@ -54,7 +53,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
       ])
       setProject(prjRes.project)
       setCheckpoints(schRes.schedules || [])
-      setSessions((repRes.sessions || []).slice(0, 5))
+      setSessions((repRes.sessions || []).slice(0, 6))
       setActiveSession(sessRes.active ? sessRes.session : null)
     } catch (err) {
       setError(err.message)
@@ -77,7 +76,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
         project_id: Number(projectId),
         title: newTitle.trim(),
         tag: newTag,
-        target_minutes: Number(newMinutes || 60),
+        target_minutes: 60,
         standup_note: newBrief.trim(),
       })
       setNewTitle('')
@@ -119,16 +118,20 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
   }
 
   if (loading) {
-    return <p className="text-[13px] text-[var(--taste-ink-soft)]">Memuat detail project...</p>
+    return (
+      <div className="mx-auto max-w-[740px] py-6 text-[13px] text-[var(--taste-ink-soft)]">
+        Memuat dokumen project...
+      </div>
+    )
   }
 
   if (!project) {
     return (
-      <div className="space-y-3">
+      <div className="mx-auto max-w-[740px] space-y-3 py-6">
         <button
           type="button"
           onClick={onBack}
-          className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[12px] font-medium"
+          className="text-[13px] text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]"
         >
           ← Kembali
         </button>
@@ -147,14 +150,14 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
   const doneCount = checkpoints.filter((c) => c.status === 'done').length
 
   return (
-    <section className="space-y-6">
+    <article className="mx-auto max-w-[740px] space-y-8 pb-12">
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBack}
-          className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
+          className="text-[13px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:text-[var(--taste-ink)]"
         >
-          ← Kembali ke Overview
+          ← Overview
         </button>
 
         <div className="flex items-center gap-2">
@@ -163,7 +166,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
             onClick={onOpenReports}
             className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
           >
-            Laporan Project
+            Laporan
           </button>
           {isCurrentShift ? (
             <button
@@ -188,62 +191,70 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
 
       {error && <p role="alert" className="text-[13px] text-[#b91c1c]">{error}</p>}
 
-      <div className="taste-dotted space-y-4 rounded-[12px] border border-[var(--taste-line)] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--taste-surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--taste-ink-soft)]">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: project.color || '#2563eb' }}
-                aria-hidden="true"
-              />
-              {project.code}
-            </span>
-            <span className="rounded-full border border-[var(--taste-line)] bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--taste-ink-soft)]">
-              {project.status}
-            </span>
-          </div>
-          <span className="text-[13px] font-semibold text-[var(--taste-ink)] tabular-nums">
+      {/* Notion-style document header & properties */}
+      <header className="space-y-4 border-b border-[var(--taste-line)] pb-6">
+        <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--taste-ink-muted)]">
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: project.color || '#2563eb' }}
+            aria-hidden="true"
+          />
+          <span>{project.code}</span>
+          <span>·</span>
+          <span>{project.status}</span>
+        </div>
+
+        <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.025em] text-[var(--taste-ink)]">
+          {project.name}
+        </h1>
+
+        <p className="text-[15px] leading-[24px] text-[var(--taste-ink-soft)]">
+          {project.description || 'Belum ada deskripsi singkat untuk project ini.'}
+        </p>
+
+        <dl className="grid grid-cols-1 gap-y-2 pt-2 text-[13px] sm:grid-cols-[130px_1fr]">
+          <dt className="text-[var(--taste-ink-muted)]">Tarif</dt>
+          <dd className="font-medium text-[var(--taste-ink)] tabular-nums">
             {formatRate(project.hourly_rate, project.currency)}
-          </span>
-        </div>
+          </dd>
 
-        <div>
-          <h1 className="text-[20px] leading-[26px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)]">
-            {project.name}
-          </h1>
-          <p className="mt-1.5 max-w-3xl text-[13px] leading-[20px] text-[var(--taste-ink-soft)]">
-            {project.description || 'Belum ada deskripsi singkat untuk project ini.'}
-          </p>
-          {project.repo_path && (
-            <p className="mt-2 font-mono text-[11px] text-[var(--taste-ink-muted)]">
-              Repo: {project.repo_path}
-            </p>
-          )}
-        </div>
-
-        <div className="space-y-1.5 border-t border-[var(--taste-line)] pt-3">
-          <div className="flex justify-between text-[12px] text-[var(--taste-ink-soft)] tabular-nums">
-            <span>
-              Kapasitas: <b className="text-[var(--taste-ink)]">{used.toFixed(1)}j</b>
-              {hasBudget ? ` / ${project.budget_hours}j (${pct}%)` : ' tercatat'}
+          <dt className="text-[var(--taste-ink-muted)]">Kapasitas</dt>
+          <dd className="flex items-center gap-3 tabular-nums">
+            <span className="font-medium text-[var(--taste-ink)]">
+              {used.toFixed(1)}j{hasBudget ? ` / ${project.budget_hours}j (${pct}%)` : ' tercatat'}
             </span>
-            <span>Checkpoint selesai: {doneCount}/{checkpoints.length}</span>
-          </div>
-          <div className="taste-hatched h-2.5 rounded-full p-0.5">
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${hasBudget ? Math.max(pct > 0 ? 4 : 0, pct) : used > 0 ? 18 : 0}%`,
-                backgroundColor: project.color || '#2563eb',
-              }}
-            />
-          </div>
-        </div>
-      </div>
+            {hasBudget && (
+              <span className="taste-hatched inline-block h-2 w-32 rounded-full p-0.5">
+                <span
+                  className="block h-full rounded-full"
+                  style={{
+                    width: `${Math.max(pct > 0 ? 4 : 0, pct)}%`,
+                    backgroundColor: project.color || '#2563eb',
+                  }}
+                />
+              </span>
+            )}
+          </dd>
 
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--taste-line)]">
+          <dt className="text-[var(--taste-ink-muted)]">Checkpoint</dt>
+          <dd className="text-[var(--taste-ink)] tabular-nums">
+            {doneCount} dari {checkpoints.length} selesai
+          </dd>
+
+          {project.repo_path && (
+            <>
+              <dt className="text-[var(--taste-ink-muted)]">Repository</dt>
+              <dd className="break-all font-mono text-[12px] text-[var(--taste-ink-soft)]">
+                {project.repo_path}
+              </dd>
+            </>
+          )}
+        </dl>
+      </header>
+
+      {/* Checkpoints */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between border-b border-[var(--taste-line)]">
           <div className="flex gap-5" role="tablist">
             {FILTER_TABS.map((t) => {
               const active = filter === t.id
@@ -254,7 +265,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
                   role="tab"
                   aria-selected={active}
                   onClick={() => setFilter(t.id)}
-                  className={`-mb-px border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
+                  className={`-mb-px border-b-2 pb-2 text-[13px] font-medium transition-colors ${
                     active
                       ? 'border-[var(--taste-ink)] text-[var(--taste-ink)]'
                       : 'border-transparent text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
@@ -266,56 +277,57 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
             })}
           </div>
           <span className="pb-2 text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
-            {visibleCheckpoints.length} checkpoint
+            {visibleCheckpoints.length} item
           </span>
         </div>
 
-        <form
-          onSubmit={handleAddCheckpoint}
-          className="grid grid-cols-1 gap-2 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-3 sm:grid-cols-12"
-        >
-          <input
-            type="text"
-            required
-            placeholder="Tambah checkpoint baru (misal: Implementasi auth middleware)..."
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            className="rounded-[8px] border border-[var(--taste-line)] px-3 py-1.5 text-[13px] outline-none focus:border-[var(--taste-blue)] sm:col-span-5"
-          />
-          <input
-            type="text"
-            placeholder="Brief singkat / kriteria beres (opsional)"
-            value={newBrief}
-            onChange={(e) => setNewBrief(e.target.value)}
-            className="rounded-[8px] border border-[var(--taste-line)] px-3 py-1.5 text-[13px] outline-none focus:border-[var(--taste-blue)] sm:col-span-3"
-          />
-          <select
-            value={newTag}
-            onChange={(e) => setNewTag(e.target.value)}
-            className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1.5 text-[12px] outline-none focus:border-[var(--taste-blue)] sm:col-span-2"
-          >
-            <option value="feature">feature</option>
-            <option value="bugfix">bugfix</option>
-            <option value="refactor">refactor</option>
-            <option value="docs">docs</option>
-            <option value="ops">ops</option>
-            <option value="design">design</option>
-          </select>
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-[8px] bg-[var(--taste-ink)] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97] disabled:opacity-50 sm:col-span-2"
-          >
-            + Checkpoint
-          </button>
+        <form onSubmit={handleAddCheckpoint} className="space-y-2 border-b border-[var(--taste-line)] pb-4">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              required
+              placeholder="+ Tulis checkpoint baru..."
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              className="flex-1 rounded-[8px] border border-transparent bg-[var(--taste-surface)]/70 px-3 py-1.5 text-[14px] text-[var(--taste-ink)] outline-none placeholder:text-[var(--taste-ink-muted)] focus:border-[var(--taste-line)] focus:bg-white"
+            />
+            <select
+              value={newTag}
+              onChange={(e) => setNewTag(e.target.value)}
+              className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1.5 text-[12px] outline-none"
+            >
+              <option value="feature">feature</option>
+              <option value="bugfix">bugfix</option>
+              <option value="refactor">refactor</option>
+              <option value="docs">docs</option>
+              <option value="ops">ops</option>
+              <option value="design">design</option>
+            </select>
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--taste-ink)] hover:bg-[var(--taste-surface)] disabled:opacity-50"
+            >
+              Tambah
+            </button>
+          </div>
+          {newTitle.trim().length > 0 && (
+            <input
+              type="text"
+              placeholder="Catatan brief / kriteria selesai (opsional)..."
+              value={newBrief}
+              onChange={(e) => setNewBrief(e.target.value)}
+              className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[13px] text-[var(--taste-ink-soft)] outline-none"
+            />
+          )}
         </form>
 
         {visibleCheckpoints.length === 0 ? (
-          <div className="rounded-[12px] border border-[var(--taste-line)] p-4 text-[13px] text-[var(--taste-ink-soft)]">
-            Belum ada checkpoint di filter ini.
-          </div>
+          <p className="py-4 text-[13px] text-[var(--taste-ink-muted)]">
+            Belum ada checkpoint di tab ini.
+          </p>
         ) : (
-          <ul className="divide-y divide-[var(--taste-line)] overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
+          <ul className="space-y-1">
             {visibleCheckpoints.map((cp) => {
               const isDone = cp.status === 'done'
               const tag = cp.tag || 'feature'
@@ -324,31 +336,31 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
               return (
                 <li
                   key={cp.id}
-                  className="flex flex-col gap-2.5 px-4 py-3 transition-colors duration-150 hover:bg-[var(--taste-surface)] sm:flex-row sm:items-center sm:justify-between"
+                  className="group flex items-start justify-between gap-3 rounded-[8px] px-2.5 py-2.5 transition-colors hover:bg-[var(--taste-surface)]/70"
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     <button
                       type="button"
                       onClick={() => handleToggleDone(cp)}
                       aria-label={`Tandai ${cp.title} ${isDone ? 'belum selesai' : 'selesai'}`}
-                      className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[11px] transition-colors ${
+                      className={`mt-1 grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border text-[10px] transition-colors ${
                         isDone
-                          ? 'border-[var(--taste-green)] bg-[var(--taste-green)] text-white'
-                          : 'border-[#d4d4d4] bg-white text-transparent hover:border-[var(--taste-ink)]'
+                          ? 'border-[var(--taste-ink)] bg-[var(--taste-ink)] text-white'
+                          : 'border-[#c4c4c4] bg-white text-transparent hover:border-[var(--taste-ink)]'
                       }`}
                     >
                       ✓
                     </button>
                     <div className="min-w-0">
-                      <p className={`text-[13px] font-medium ${isDone ? 'text-[var(--taste-ink-muted)] line-through' : 'text-[var(--taste-ink)]'}`}>
+                      <p className={`text-[14px] leading-[20px] font-medium ${isDone ? 'text-[var(--taste-ink-muted)] line-through' : 'text-[var(--taste-ink)]'}`}>
                         {cp.title}
                       </p>
                       {cp.standup_note && (
-                        <p className="mt-0.5 text-[12px] text-[var(--taste-ink-soft)]">
+                        <p className="mt-1 text-[13px] leading-[19px] text-[var(--taste-ink-soft)]">
                           {cp.standup_note}
                         </p>
                       )}
-                      <p className="mt-0.5 text-[11px] text-[var(--taste-ink-muted)] tabular-nums">
+                      <p className="mt-1 text-[11px] text-[var(--taste-ink-muted)] tabular-nums">
                         {cp.scheduled_date} · {cp.target_minutes} menit · {cp.status}
                       </p>
                     </div>
@@ -363,7 +375,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
                         type="button"
                         disabled={busy}
                         onClick={() => handleClockIn(cp)}
-                        className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink)] transition-colors hover:border-[#d4d4d4] active:scale-[0.97] disabled:opacity-50"
+                        className="rounded-[6px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--taste-ink)] opacity-90 transition-opacity hover:border-[#d4d4d4] group-hover:opacity-100 disabled:opacity-40"
                       >
                         Clock-in
                       </button>
@@ -374,32 +386,33 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
             })}
           </ul>
         )}
-      </div>
+      </section>
 
       {sessions.length > 0 && (
-        <div className="space-y-3">
+        <section className="space-y-3 border-t border-[var(--taste-line)] pt-6">
           <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
-            Sesi Terakhir ({sessions.length})
+            Catatan Sesi Terakhir
           </h2>
-          <ul className="divide-y divide-[var(--taste-line)] overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
+          <ul className="space-y-2 text-[13px]">
             {sessions.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[12px]">
+              <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="font-medium text-[var(--taste-ink)]">
-                    {new Date(s.started_at).toLocaleString('id-ID')}
+                  <span className="text-[var(--taste-ink-muted)] tabular-nums">
+                    {new Date(s.started_at).toLocaleDateString('id-ID')}
                   </span>
-                  {s.closing_note && (
-                    <span className="ml-2 text-[var(--taste-ink-soft)]">· {s.closing_note}</span>
-                  )}
+                  <span className="mx-2 text-[var(--taste-line)]">·</span>
+                  <span className="text-[var(--taste-ink)]">
+                    {s.closing_note || 'Tanpa catatan hasil'}
+                  </span>
                 </div>
-                <span className="font-medium text-[var(--taste-ink)] tabular-nums">
+                <span className="text-[12px] font-medium text-[var(--taste-ink-soft)] tabular-nums">
                   {formatShortDuration(s.active_seconds)} · {formatMoney(s.earned_amount, project.currency)}
                 </span>
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
-    </section>
+    </article>
   )
 }
