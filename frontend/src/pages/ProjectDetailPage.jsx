@@ -438,11 +438,12 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
           </p>
         ) : (
           <ul className="space-y-1">
-            {visibleCheckpoints.map((cp) => {
+            {visibleCheckpoints.map((cp, idx) => {
               const isDone = cp.status === 'done'
               const tag = cp.tag || 'feature'
               const tagClass = TAG_STYLES[tag] || 'bg-[#f3f4f6] text-[#374151]'
               const canStart = !activeSession && !isDone && cp.status !== 'skipped'
+              const cpOrder = checkpoints.findIndex((item) => item.id === cp.id) + 1 || idx + 1
               return (
                 <li
                   key={cp.id}
@@ -452,7 +453,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
                     <button
                       type="button"
                       onClick={() => handleToggleDone(cp)}
-                      aria-label={`Tandai ${cp.title} ${isDone ? 'belum selesai' : 'selesai'}`}
+                      aria-label={`Tandai CP ${cpOrder} ${cp.title} ${isDone ? 'belum selesai' : 'selesai'}`}
                       className={`mt-1 grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border text-[10px] transition-colors ${
                         isDone
                           ? 'border-[var(--taste-ink)] bg-[var(--taste-ink)] text-white'
@@ -462,9 +463,14 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
                       ✓
                     </button>
                     <div className="min-w-0">
-                      <p className={`text-[14px] leading-[20px] font-medium ${isDone ? 'text-[var(--taste-ink-muted)] line-through' : 'text-[var(--taste-ink)]'}`}>
-                        {cp.title}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-[4px] bg-[var(--taste-surface)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--taste-ink-soft)]">
+                          CP {cpOrder}
+                        </span>
+                        <p className={`text-[14px] leading-[20px] font-medium ${isDone ? 'text-[var(--taste-ink-muted)] line-through' : 'text-[var(--taste-ink)]'}`}>
+                          {cp.title}
+                        </p>
+                      </div>
                       {cp.standup_note && (
                         <p className="mt-1 text-[13px] leading-[19px] text-[var(--taste-ink-soft)]">
                           {cp.standup_note}
