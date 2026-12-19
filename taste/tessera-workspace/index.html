@@ -649,7 +649,7 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
   </div>
 </template>
 
-<template id="checkpoint-timeline" data-name="CheckpointTimeline · roadmap tahapan PM (1 -> 2 -> 3)" data-w="560">
+<template id="checkpoint-timeline" data-name="CheckpointTimeline · expandable roadmap (1 -> 2 -> 3)" data-w="560">
   <style>
     :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
     .wrap { background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); padding: 20px; }
@@ -660,45 +660,80 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
       background: var(--taste-surface); color: var(--taste-ink); font: 600 12px/1 var(--taste-sans);
       display: grid; place-items: center; font-variant-numeric: tabular-nums;
     }
-    .line { width: 1.5px; flex: 1; min-height: 20px; background: var(--taste-line); margin: 4px 0; }
+    .line { width: 1.5px; flex: 1; min-height: 16px; background: var(--taste-line); margin: 4px 0; }
     .step:last-child .line { display: none; }
-    .body { flex: 1; min-width: 0; padding-bottom: 18px; }
+    .body { flex: 1; min-width: 0; padding-bottom: 14px; }
     .step:last-child .body { padding-bottom: 0; }
-    .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .toggle {
+      width: 100%; border: 0; background: transparent; padding: 3px 6px; margin: -3px -6px;
+      border-radius: var(--taste-radius); display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      cursor: pointer; text-align: left; font-family: var(--taste-sans);
+      transition: background 140ms var(--taste-ease);
+    }
+    .toggle:hover { background: var(--taste-surface); }
     .title { font-size: 14px; font-weight: 600; color: var(--taste-ink); }
-    .tag { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 99px; flex-shrink: 0; }
+    .right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .meta { font-size: 11px; color: var(--taste-ink-muted); font-variant-numeric: tabular-nums; }
+    .tag { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 99px; }
     .t-feat { background: #dbeafe; color: #1d4ed8; }
     .t-ref { background: #ffedd5; color: #c2410c; }
-    .target { font-size: 13px; line-height: 19px; color: var(--taste-ink-soft); margin-top: 4px; }
-    .meta { font-size: 11px; color: var(--taste-ink-muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .chev { color: var(--taste-ink-muted); transition: transform 140ms var(--taste-ease); }
+    .step.open .chev { transform: rotate(90deg); color: var(--taste-ink); }
+    .detail { display: none; font-size: 13px; line-height: 19px; color: var(--taste-ink-soft); margin-top: 6px; padding-left: 2px; }
+    .step.open .detail { display: block; }
   </style>
   <div class="wrap">
-    <div class="step">
+    <div class="step open">
       <div class="rail"><span class="badge">1</span><div class="line"></div></div>
       <div class="body">
-        <div class="head"><span class="title">Fondasi SQLite & Auth JWT</span><span class="tag t-feat">feature</span></div>
-        <div class="target">Target: Setup akun tunggal, login HttpOnly cookie, dan proteksi 401 endpoint.</div>
-        <div class="meta">Estimasi 60 menit</div>
+        <button type="button" class="toggle">
+          <span class="title">Fondasi SQLite & Auth JWT</span>
+          <span class="right">
+            <span class="meta">60m</span>
+            <span class="tag t-feat">feature</span>
+            <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          </span>
+        </button>
+        <div class="detail">Target: Setup akun tunggal, login HttpOnly cookie, dan proteksi 401 endpoint.</div>
       </div>
     </div>
     <div class="step">
       <div class="rail"><span class="badge">2</span><div class="line"></div></div>
       <div class="body">
-        <div class="head"><span class="title">Engine Clock-in/out & Watcher</span><span class="tag t-feat">feature</span></div>
-        <div class="target">Target: Snapshot tarif tersimpan, file watcher jalan, dan auto-idle 10 menit lulus uji.</div>
-        <div class="meta">Estimasi 90 menit</div>
+        <button type="button" class="toggle">
+          <span class="title">Engine Clock-in/out & Watcher</span>
+          <span class="right">
+            <span class="meta">90m</span>
+            <span class="tag t-feat">feature</span>
+            <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          </span>
+        </button>
+        <div class="detail">Target: Snapshot tarif tersimpan, file watcher jalan, dan auto-idle 10 menit lulus uji.</div>
       </div>
     </div>
     <div class="step">
       <div class="rail"><span class="badge">3</span><div class="line"></div></div>
       <div class="body">
-        <div class="head"><span class="title">Laporan Project & Export CSV</span><span class="tag t-ref">refactor</span></div>
-        <div class="target">Target: Subtotal, bonus, expense, dan status invoice bisa di-export ke CSV/PDF.</div>
-        <div class="meta">Estimasi 60 menit</div>
+        <button type="button" class="toggle">
+          <span class="title">Laporan Project & Export CSV</span>
+          <span class="right">
+            <span class="meta">60m</span>
+            <span class="tag t-ref">refactor</span>
+            <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+          </span>
+        </button>
+        <div class="detail">Target: Subtotal, bonus, expense, dan status invoice bisa di-export ke CSV/PDF.</div>
       </div>
     </div>
   </div>
 </template>
+<script>
+  taste.setup('checkpoint-timeline', (root) => {
+    root.querySelectorAll('.toggle').forEach((btn) => {
+      btn.addEventListener('click', () => btn.closest('.step')?.classList.toggle('open'));
+    });
+  });
+</script>
 
 <script>
   taste.setup('tabs', (root) => {

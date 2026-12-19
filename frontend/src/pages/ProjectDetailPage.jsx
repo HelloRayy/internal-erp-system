@@ -39,6 +39,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
   const [briefOpen, setBriefOpen] = useState(false)
   const [editingBrief, setEditingBrief] = useState(false)
   const [briefDraft, setBriefDraft] = useState('')
+  const [expandedCpIds, setExpandedCpIds] = useState({})
   const [applied, setApplied] = useState(false)
 
   async function load() {
@@ -146,6 +147,10 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
     } finally {
       setBusy(false)
     }
+  }
+
+  function toggleCpDetail(id) {
+    setExpandedCpIds((prev) => ({ ...prev, [id]: !prev[id] }))
   }
 
   async function handleClockIn(schedule = null) {
@@ -405,102 +410,79 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
 
       {/* Checkpoints */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between border-b border-[var(--taste-line)]">
-          <div className="flex gap-5" role="tablist">
-            {FILTER_TABS.map((t) => {
-              const active = filter === t.id
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setFilter(t.id)}
-                  className={`-mb-px border-b-2 pb-2 text-[13px] font-medium transition-colors ${
-                    active
-                      ? 'border-[var(--taste-ink)] text-[var(--taste-ink)]'
-                      : 'border-transparent text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              )
-            })}
-          </div>
-          <span className="pb-2 text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
-            {visibleCheckpoints.length} item
+        <div className="flex items-center justify-between border-b border-[var(--taste-line)] pb-2">
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+            Roadmap Checkpoint (dari PM)
+          </h2>
+          <span className="text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
+            {checkpoints.length} tahap
           </span>
         </div>
 
-        {visibleCheckpoints.length === 0 ? (
+        {checkpoints.length === 0 ? (
           <p className="py-4 text-[13px] text-[var(--taste-ink-muted)]">
-            Belum ada checkpoint di tab ini.
+            Belum ada tahapan checkpoint dari PM untuk project ini.
           </p>
         ) : (
-          <ul className="space-y-1">
-            {visibleCheckpoints.map((cp, idx) => {
-              const isDone = cp.status === 'done'
+          <div className="rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-5">
+            {checkpoints.map((cp, idx) => {
               const tag = cp.tag || 'feature'
               const tagClass = TAG_STYLES[tag] || 'bg-[#f3f4f6] text-[#374151]'
-              const canStart = !activeSession && !isDone && cp.status !== 'skipped'
-              const cpOrder = checkpoints.findIndex((item) => item.id === cp.id) + 1 || idx + 1
+              const isOpen = Boolean(expandedCpIds[cp.id])
+              const isLast = idx === checkpoints.length - 1
               return (
-                <li
-                  key={cp.id}
-                  className="group flex items-start justify-between gap-3 rounded-[8px] px-2.5 py-2.5 transition-colors hover:bg-[var(--taste-surface)]/70"
-                >
-                  <div className="flex min-w-0 items-start gap-3">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleDone(cp)}
-                      aria-label={`Tandai CP ${cpOrder} ${cp.title} ${isDone ? 'belum selesai' : 'selesai'}`}
-                      className={`mt-1 grid h-4 w-4 shrink-0 place-items-center rounded-[4px] border text-[10px] transition-colors ${
-                        isDone
-                          ? 'border-[var(--taste-ink)] bg-[var(--taste-ink)] text-white'
-                          : 'border-[#c4c4c4] bg-white text-transparent hover:border-[var(--taste-ink)]'
-                      }`}
-                    >
-                      ✓
-                    </button>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-[4px] bg-[var(--taste-surface)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--taste-ink-soft)]">
-                          CP {cpOrder}
-                        </span>
-                        <p className={`text-[14px] leading-[20px] font-medium ${isDone ? 'text-[var(--taste-ink-muted)] line-through' : 'text-[var(--taste-ink)]'}`}>
-                          {cp.title}
-                        </p>
-                      </div>
-                      {cp.standup_note && (
-                        <p className="mt-1 text-[13px] leading-[19px] text-[var(--taste-ink-soft)]">
-                          {cp.standup_note}
-                        </p>
-                      )}
-                      <p className="mt-1 text-[11px] text-[var(--taste-ink-muted)] tabular-nums">
-                        {cp.scheduled_date} · {cp.target_minutes} menit · {cp.status}
-                      </p>
-                    </div>
+                <div key={cp.id} className="flex gap-3.5">
+                  <div className="flex w-[26px] shrink-0 flex-col items-center">
+                    <span className="grid h-[26px] w-[26px] place-items-center rounded-full border-[1.5px] border-[var(--taste-line)] bg-[var(--taste-surface)] text-[12px] font-semibold text-[var(--taste-ink)] tabular-nums">
+                      {idx + 1}
+                    </span>
+                    {!isLast && <div className="my-1 min-h-[16px] w-[1.5px] flex-1 bg-[var(--taste-line)]" />}
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${tagClass}`}>
-                      {tag}
-                    </span>
-                    {canStart && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => handleClockIn(cp)}
-                        className="rounded-[6px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--taste-ink)] opacity-90 transition-opacity hover:border-[#d4d4d4] group-hover:opacity-100 disabled:opacity-40"
-                      >
-                        Clock-in
-                      </button>
+                  <div className={`min-w-0 flex-1 ${isLast ? '' : 'pb-3.5'}`}>
+                    <button
+                      type="button"
+                      onClick={() => toggleCpDetail(cp.id)}
+                      aria-expanded={isOpen}
+                      className="-mx-1.5 -my-0.5 flex w-[calc(100%+12px)] items-center justify-between gap-2.5 rounded-[8px] px-1.5 py-1 text-left transition-colors hover:bg-[var(--taste-surface)]"
+                    >
+                      <span className="truncate text-[14px] font-semibold text-[var(--taste-ink)]">
+                        {cp.title}
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span className="text-[11px] text-[var(--taste-ink-muted)] tabular-nums">
+                          {cp.target_minutes}m
+                        </span>
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${tagClass}`}>
+                          {tag}
+                        </span>
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          className={`text-[var(--taste-ink-muted)] transition-transform duration-150 ${
+                            isOpen ? 'rotate-90 text-[var(--taste-ink)]' : ''
+                          }`}
+                          aria-hidden="true"
+                        >
+                          <path d="m9 18 6-6-6-6" />
+                        </svg>
+                      </span>
+                    </button>
+
+                    {isOpen && (
+                      <p className="mt-1.5 pl-0.5 text-[13px] leading-[19px] text-[var(--taste-ink-soft)]">
+                        {cp.standup_note || 'Target: Selesaikan tahapan ini sesuai dokumen brief PM.'}
+                      </p>
                     )}
                   </div>
-                </li>
+                </div>
               )
             })}
-          </ul>
+          </div>
         )}
       </section>
 
