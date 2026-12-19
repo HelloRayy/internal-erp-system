@@ -3,12 +3,11 @@ import {
   clockIn,
   getActiveSession,
   getProject,
-  getProjectReport,
   listProjectSchedules,
   patchSchedule,
   updateProject,
 } from '../api'
-import { formatMoney, formatRate, formatShortDuration } from '../lib/format'
+import { formatMoney, formatRate } from '../lib/format'
 
 const TAG_STYLES = {
   feature: 'bg-[#dbeafe] text-[#1d4ed8]',
@@ -29,7 +28,6 @@ const FILTER_TABS = [
 export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOpenReports }) {
   const [project, setProject] = useState(null)
   const [checkpoints, setCheckpoints] = useState([])
-  const [sessions, setSessions] = useState([])
   const [activeSession, setActiveSession] = useState(null)
   const [filter, setFilter] = useState('all')
   const [loading, setLoading] = useState(true)
@@ -41,22 +39,21 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
   const [briefDraft, setBriefDraft] = useState('')
   const [expandedCpIds, setExpandedCpIds] = useState({})
   const [applied, setApplied] = useState(false)
+  const [copiedRepo, setCopiedRepo] = useState(false)
 
   async function load() {
     if (!projectId) return
     setError('')
     setLoading(true)
     try {
-      const [prjRes, schRes, repRes, sessRes] = await Promise.all([
+      const [prjRes, schRes, sessRes] = await Promise.all([
         getProject(projectId),
         listProjectSchedules(projectId),
-        getProjectReport(projectId),
         getActiveSession(),
       ])
       setProject(prjRes.project)
       setBriefDraft(prjRes.project?.brief_doc || '')
       setCheckpoints(schRes.schedules || [])
-      setSessions((repRes.sessions || []).slice(0, 6))
       setActiveSession(sessRes.active ? sessRes.session : null)
     } catch (err) {
       setError(err.message)
@@ -201,6 +198,33 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
     ? checkpoints
     : checkpoints.filter((c) => c.status === filter)
   const doneCount = checkpoints.filter((c) => c.status === 'done').length
+  const contractValue = hasBudget ? Number(project.hourly_rate || 0) * Number(project.budget_hours || 0) : 0
+  const featureDeliverables = (() => {
+    const raw = (project.brief_doc || '').trim()
+    if (raw) {
+      const lines = raw
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => /^([-*]|\d+\.)\s+/.test(line))
+        .map((line) => line.replace(/^([-*]|\d+\.)\s+/, ''))
+      if (lines.length > 0) return lines.slice(0, 6)
+    }
+    if (checkpoints.length > 0) {
+      return checkpoints.slice(0, 6).map((cp) => cp.title)
+    }
+    return project.description ? [project.description] : []
+  })()
+
+  async function handleCopyRepo() {
+    if (!project?.repo_path) return
+    try {
+      await navigator.clipboard.writeText(project.repo_path)
+      setCopiedRepo(true)
+      setTimeout(() => setCopiedRepo(false), 1800)
+    } catch {
+      // Abaikan jika clipboard API tidak tersedia
+    }
+  }
 
   return (
     <article className="mx-auto max-w-[740px] space-y-8 pb-12">
@@ -271,6 +295,13 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
             {formatRate(project.hourly_rate, project.currency)}
           </dd>
 
+          <dt className="text-[var(--taste-ink-muted)]">Nilai Kontrak</dt>
+          <dd className="font-medium text-[var(--taste-ink)] tabular-nums">
+            {hasBudget
+              ? `${formatMoney(contractValue, project.currency)} (${project.budget_hours} jam)`
+              : 'Sesuai realisasi jam kerja'}
+          </dd>
+
           <dt className="text-[var(--taste-ink-muted)]">Kapasitas</dt>
           <dd className="flex items-center gap-3 tabular-nums">
             <span className="font-medium text-[var(--taste-ink)]">
@@ -297,8 +328,17 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
           {project.repo_path && (
             <>
               <dt className="text-[var(--taste-ink-muted)]">Repository</dt>
-              <dd className="break-all font-mono text-[12px] text-[var(--taste-ink-soft)]">
-                {project.repo_path}
+              <dd className="flex flex-wrap items-center gap-2">
+                <span className="break-all font-mono text-[12px] text-[var(--taste-ink-soft)]">
+                  {project.repo_path}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyRepo}
+                  className="rounded-[6px] border border-[var(--taste-line)] bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
+                >
+                  {copiedRepo ? 'Tersalin' : 'Salin'}
+                </button>
               </dd>
             </>
           )}
@@ -408,6 +448,37 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
         </div>
       )}
 
+      {/* Daftar Fitur & Kriteria Selesai */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between border-b border-[var(--taste-line)] pb-2">
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+            Daftar Fitur & Kriteria Selesai
+          </h2>
+          <button
+            type="button"
+            onClick={() => setBriefOpen(true)}
+            className="text-[12px] font-medium text-[var(--taste-blue)] hover:underline"
+          >
+            Edit PRD
+          </button>
+        </div>
+
+        {featureDeliverables.length === 0 ? (
+          <p className="py-2 text-[13px] text-[var(--taste-ink-muted)]">
+            Belum ada daftar fitur yang dirinci. Tambahkan poin scope di Dokumen Brief / PRD.
+          </p>
+        ) : (
+          <ul className="space-y-2 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-4">
+            {featureDeliverables.map((item, i) => (
+              <li key={i} className="flex items-start gap-2.5 text-[13px] leading-[20px] text-[var(--taste-ink)]">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--taste-blue)]" aria-hidden="true" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {/* Checkpoints */}
       <section className="space-y-4">
         <div className="flex items-center justify-between border-b border-[var(--taste-line)] pb-2">
@@ -486,32 +557,6 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
           </div>
         )}
       </section>
-
-      {sessions.length > 0 && (
-        <section className="space-y-3 border-t border-[var(--taste-line)] pt-6">
-          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
-            Catatan Sesi Terakhir
-          </h2>
-          <ul className="space-y-2 text-[13px]">
-            {sessions.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-2">
-                <div className="min-w-0">
-                  <span className="text-[var(--taste-ink-muted)] tabular-nums">
-                    {new Date(s.started_at).toLocaleDateString('id-ID')}
-                  </span>
-                  <span className="mx-2 text-[var(--taste-line)]">·</span>
-                  <span className="text-[var(--taste-ink)]">
-                    {s.closing_note || 'Tanpa catatan hasil'}
-                  </span>
-                </div>
-                <span className="text-[12px] font-medium text-[var(--taste-ink-soft)] tabular-nums">
-                  {formatShortDuration(s.active_seconds)} · {formatMoney(s.earned_amount, project.currency)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {/* Work Order Acceptance (Enterprise Footer) */}
       <footer className="overflow-hidden rounded-[12px] border border-[#e2e8f0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
