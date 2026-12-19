@@ -18,6 +18,48 @@ const TAG_STYLES = {
   design: 'bg-[#dcfce7] text-[#166534]',
 }
 
+const PRIORITY_STYLES = {
+  urgent: 'border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]',
+  high: 'border-[#fed7aa] bg-[#fff7ed] text-[#c2410c]',
+  normal: 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8]',
+  low: 'border-[#e2e8f0] bg-[#f8fafc] text-[#475569]',
+}
+
+const PRIORITY_LABELS = {
+  urgent: 'Urgent',
+  high: 'High',
+  normal: 'Normal',
+  low: 'Low',
+}
+
+const DEFAULT_DOD_ITEMS = [
+  'Build produksi berjalan bersih tanpa error atau warning fatal.',
+  'Seluruh checkpoint dan acceptance criteria terverifikasi.',
+  'Perubahan kode sudah di-commit dan push ke repository target.',
+]
+
+function parseLines(text) {
+  return (text || '')
+    .split('\n')
+    .map((line) => line.trim().replace(/^([-*]|\d+\.)\s+/, ''))
+    .filter(Boolean)
+}
+
+function parseResourceLinks(text) {
+  return (text || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const idx = line.indexOf('|')
+      if (idx > 0) {
+        return { label: line.slice(0, idx).trim(), url: line.slice(idx + 1).trim() }
+      }
+      return { label: line.replace(/^https?:\/\//, '').split('/')[0] || 'Resource', url: line }
+    })
+    .filter((item) => item.url)
+}
+
 const FILTER_TABS = [
   { id: 'all', label: 'Semua' },
   { id: 'planned', label: 'Planned' },
@@ -37,6 +79,14 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
   const [briefOpen, setBriefOpen] = useState(false)
   const [editingBrief, setEditingBrief] = useState(false)
   const [briefDraft, setBriefDraft] = useState('')
+  const [specForm, setSpecForm] = useState({
+    priority: 'normal',
+    due_date: '',
+    in_scope: '',
+    out_of_scope: '',
+    dod_items: '',
+    resource_links: '',
+  })
   const [expandedCpIds, setExpandedCpIds] = useState({})
   const [applied, setApplied] = useState(false)
   const [copiedRepo, setCopiedRepo] = useState(false)
@@ -51,8 +101,17 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
         listProjectSchedules(projectId),
         getActiveSession(),
       ])
-      setProject(prjRes.project)
-      setBriefDraft(prjRes.project?.brief_doc || '')
+      const prj = prjRes.project
+      setProject(prj)
+      setBriefDraft(prj?.brief_doc || '')
+      setSpecForm({
+        priority: prj?.priority || 'normal',
+        due_date: prj?.due_date || '',
+        in_scope: prj?.in_scope || '',
+        out_of_scope: prj?.out_of_scope || '',
+        dod_items: prj?.dod_items || '',
+        resource_links: prj?.resource_links || '',
+      })
       setCheckpoints(schRes.schedules || [])
       setActiveSession(sessRes.active ? sessRes.session : null)
     } catch (err) {
@@ -103,6 +162,12 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
         currency: project.currency || 'IDR',
         color: project.color || '#2563eb',
         status: project.status || 'active',
+        priority: specForm.priority || 'normal',
+        due_date: specForm.due_date || '',
+        in_scope: specForm.in_scope || '',
+        out_of_scope: specForm.out_of_scope || '',
+        dod_items: specForm.dod_items || '',
+        resource_links: specForm.resource_links || '',
       })
       setEditingBrief(false)
       await load()
@@ -130,6 +195,12 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
           currency: project.currency || 'IDR',
           color: project.color || '#2563eb',
           status: 'active',
+          priority: project.priority || 'normal',
+          due_date: project.due_date || '',
+          in_scope: project.in_scope || '',
+          out_of_scope: project.out_of_scope || '',
+          dod_items: project.dod_items || '',
+          resource_links: project.resource_links || '',
         })
       }
       setApplied(true)
@@ -199,20 +270,22 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
     : checkpoints.filter((c) => c.status === filter)
   const doneCount = checkpoints.filter((c) => c.status === 'done').length
   const contractValue = hasBudget ? Number(project.hourly_rate || 0) * Number(project.budget_hours || 0) : 0
-  const featureDeliverables = (() => {
-    const raw = (project.brief_doc || '').trim()
-    if (raw) {
-      const lines = raw
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => /^([-*]|\d+\.)\s+/.test(line))
-        .map((line) => line.replace(/^([-*]|\d+\.)\s+/, ''))
-      if (lines.length > 0) return lines.slice(0, 6)
-    }
-    if (checkpoints.length > 0) {
-      return checkpoints.slice(0, 6).map((cp) => cp.title)
-    }
+  const priority = project.priority || 'normal'
+  const priorityClass = PRIORITY_STYLES[priority] || PRIORITY_STYLES.normal
+  const priorityLabel = PRIORITY_LABELS[priority] || 'Normal'
+  const resourceLinks = parseResourceLinks(project.resource_links)
+  const inScopeItems = (() => {
+    const explicit = parseLines(project.in_scope)
+    if (explicit.length > 0) return explicit
+    const fromBrief = parseLines(project.brief_doc)
+    if (fromBrief.length > 0) return fromBrief.slice(0, 6)
+    if (checkpoints.length > 0) return checkpoints.slice(0, 6).map((cp) => cp.title)
     return project.description ? [project.description] : []
+  })()
+  const outOfScopeItems = parseLines(project.out_of_scope)
+  const dodItems = (() => {
+    const explicit = parseLines(project.dod_items)
+    return explicit.length > 0 ? explicit : DEFAULT_DOD_ITEMS
   })()
 
   async function handleCopyRepo() {
@@ -270,7 +343,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
 
       {/* Notion-style document header & properties */}
       <header className="space-y-4 border-b border-[var(--taste-line)] pb-6">
-        <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--taste-ink-muted)]">
+        <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium text-[var(--taste-ink-muted)]">
           <span
             className="h-2.5 w-2.5 rounded-full"
             style={{ backgroundColor: project.color || '#2563eb' }}
@@ -279,6 +352,9 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
           <span>{project.code}</span>
           <span>·</span>
           <span>{project.status}</span>
+          <span className={`ml-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${priorityClass}`}>
+            Prioritas: {priorityLabel}
+          </span>
         </div>
 
         <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.025em] text-[var(--taste-ink)]">
@@ -325,6 +401,11 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
             {doneCount} dari {checkpoints.length} selesai
           </dd>
 
+          <dt className="text-[var(--taste-ink-muted)]">Target Deadline</dt>
+          <dd className="font-medium text-[var(--taste-ink)] tabular-nums">
+            {project.due_date || 'Belum ditentukan'}
+          </dd>
+
           {project.repo_path && (
             <>
               <dt className="text-[var(--taste-ink-muted)]">Repository</dt>
@@ -339,6 +420,26 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
                 >
                   {copiedRepo ? 'Tersalin' : 'Salin'}
                 </button>
+              </dd>
+            </>
+          )}
+
+          {resourceLinks.length > 0 && (
+            <>
+              <dt className="text-[var(--taste-ink-muted)]">Resource Teknis</dt>
+              <dd className="flex flex-wrap gap-1.5">
+                {resourceLinks.map((res, idx) => (
+                  <a
+                    key={idx}
+                    href={res.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--taste-line)] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[var(--taste-blue)] transition-colors hover:bg-[#eff6ff]"
+                  >
+                    <span>{res.label}</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                ))}
               </dd>
             </>
           )}
@@ -411,14 +512,97 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
 
             <div className="flex-1 overflow-y-auto px-6 py-6">
               {editingBrief ? (
-                <form onSubmit={handleSaveBrief} className="space-y-3">
-                  <textarea
-                    rows={16}
-                    value={briefDraft}
-                    onChange={(e) => setBriefDraft(e.target.value)}
-                    placeholder={'Tulis PRD / brief dari Project Manager di sini...\n\n1. Tujuan:\n2. Scope:\n3. Kriteria Selesai:'}
-                    className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white p-3.5 font-mono text-[13px] leading-[21px] text-[var(--taste-ink)] outline-none focus:border-[var(--taste-blue)]"
-                  />
+                <form onSubmit={handleSaveBrief} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-medium text-[var(--taste-ink-muted)]">Prioritas</span>
+                      <select
+                        value={specForm.priority}
+                        onChange={(e) => setSpecForm({ ...specForm, priority: e.target.value })}
+                        className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1.5 text-[12px] outline-none focus:border-[var(--taste-blue)]"
+                      >
+                        <option value="urgent">Urgent</option>
+                        <option value="high">High</option>
+                        <option value="normal">Normal</option>
+                        <option value="low">Low</option>
+                      </select>
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-[11px] font-medium text-[var(--taste-ink-muted)]">Target Deadline</span>
+                      <input
+                        type="date"
+                        value={specForm.due_date}
+                        onChange={(e) => setSpecForm({ ...specForm, due_date: e.target.value })}
+                        className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1.5 text-[12px] outline-none focus:border-[var(--taste-blue)]"
+                      />
+                    </label>
+                  </div>
+
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-medium text-[var(--taste-ink-muted)]">
+                      In-Scope / Fitur Wajib (1 per baris)
+                    </span>
+                    <textarea
+                      rows={4}
+                      value={specForm.in_scope}
+                      onChange={(e) => setSpecForm({ ...specForm, in_scope: e.target.value })}
+                      placeholder="Autentikasi JWT&#10;CRUD Project & Checkpoint"
+                      className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white p-2.5 text-[12px] outline-none focus:border-[var(--taste-blue)]"
+                    />
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-medium text-[var(--taste-ink-muted)]">
+                      Out-of-Scope / Tidak Termasuk (1 per baris)
+                    </span>
+                    <textarea
+                      rows={3}
+                      value={specForm.out_of_scope}
+                      onChange={(e) => setSpecForm({ ...specForm, out_of_scope: e.target.value })}
+                      placeholder="Integrasi payment gateway eksternal&#10;Aplikasi mobile native"
+                      className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white p-2.5 text-[12px] outline-none focus:border-[var(--taste-blue)]"
+                    />
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-medium text-[var(--taste-ink-muted)]">
+                      Definition of Done (1 per baris)
+                    </span>
+                    <textarea
+                      rows={3}
+                      value={specForm.dod_items}
+                      onChange={(e) => setSpecForm({ ...specForm, dod_items: e.target.value })}
+                      placeholder="Build produksi lolos tanpa error&#10;Commit & push ke main"
+                      className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white p-2.5 text-[12px] outline-none focus:border-[var(--taste-blue)]"
+                    />
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-medium text-[var(--taste-ink-muted)]">
+                      Resource Teknis (Label|URL per baris)
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={specForm.resource_links}
+                      onChange={(e) => setSpecForm({ ...specForm, resource_links: e.target.value })}
+                      placeholder="Figma|https://figma.com/...&#10;API Docs|https://..."
+                      className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white p-2.5 font-mono text-[12px] outline-none focus:border-[var(--taste-blue)]"
+                    />
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-[11px] font-medium text-[var(--taste-ink-muted)]">
+                      Dokumen Brief / PRD Lengkap
+                    </span>
+                    <textarea
+                      rows={8}
+                      value={briefDraft}
+                      onChange={(e) => setBriefDraft(e.target.value)}
+                      placeholder={'Tulis PRD / brief dari Project Manager di sini...\n\n1. Tujuan:\n2. Scope:\n3. Kriteria Selesai:'}
+                      className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white p-3 font-mono text-[12px] leading-[20px] text-[var(--taste-ink)] outline-none focus:border-[var(--taste-blue)]"
+                    />
+                  </label>
+
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
@@ -432,7 +616,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
                       disabled={busy}
                       className="rounded-[8px] bg-[var(--taste-blue)] px-4 py-1.5 text-[12px] font-medium text-white disabled:opacity-50"
                     >
-                      Simpan Brief
+                      Simpan Spec & Brief
                     </button>
                   </div>
                 </form>
@@ -448,59 +632,145 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
         </div>
       )}
 
-      {/* Daftar Fitur & Kriteria Selesai */}
+      {/* Batasan Scope (In-Scope vs Out-of-Scope) */}
       <section className="space-y-3">
         <div className="flex items-center justify-between border-b border-[var(--taste-line)] pb-2">
           <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
-            Daftar Fitur & Kriteria Selesai
+            Batasan Scope & Daftar Fitur
           </h2>
           <button
             type="button"
-            onClick={() => setBriefOpen(true)}
+            onClick={() => {
+              setEditingBrief(true)
+              setBriefOpen(true)
+            }}
             className="text-[12px] font-medium text-[var(--taste-blue)] hover:underline"
           >
-            Edit PRD
+            Edit Spec & Scope
           </button>
         </div>
 
-        {featureDeliverables.length === 0 ? (
-          <p className="py-2 text-[13px] text-[var(--taste-ink-muted)]">
-            Belum ada daftar fitur yang dirinci. Tambahkan poin scope di Dokumen Brief / PRD.
-          </p>
-        ) : (
-          <ul className="space-y-2 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-4">
-            {featureDeliverables.map((item, i) => (
-              <li key={i} className="flex items-start gap-2.5 text-[13px] leading-[20px] text-[var(--taste-ink)]">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--taste-blue)]" aria-hidden="true" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-4">
+            <p className="text-[12px] font-semibold text-[#15803d]">
+              In-Scope (Wajib Dikerjakan)
+            </p>
+            {inScopeItems.length === 0 ? (
+              <p className="mt-2 text-[12px] text-[var(--taste-ink-muted)]">
+                Belum ada rincian fitur wajib.
+              </p>
+            ) : (
+              <ul className="mt-2.5 space-y-2">
+                {inScopeItems.map((item, i) => (
+                  <li key={i} className="flex items-start gap-2 text-[13px] leading-[19px] text-[var(--taste-ink)]">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#16a34a]" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="rounded-[12px] border border-[var(--taste-line)] bg-[#fafafa] p-4">
+            <p className="text-[12px] font-semibold text-[#475569]">
+              Out-of-Scope (Di Luar Kontrak)
+            </p>
+            {outOfScopeItems.length === 0 ? (
+              <p className="mt-2 text-[12px] leading-[18px] text-[var(--taste-ink-muted)]">
+                Tidak ada pengecualian khusus yang dicatat PM. Fitur di luar PRD perlu konfirmasi ulang.
+              </p>
+            ) : (
+              <ul className="mt-2.5 space-y-2">
+                {outOfScopeItems.map((item, i) => (
+                  <li key={i} className="flex items-start gap-2 text-[13px] leading-[19px] text-[var(--taste-ink-soft)]">
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#94a3b8]" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Definition of Done (Standar Rilis) */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between border-b border-[var(--taste-line)] pb-2">
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+            Definition of Done (Standar Rilis)
+          </h2>
+          <span className="text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
+            {dodItems.length} kriteria
+          </span>
+        </div>
+        <ul className="space-y-2 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-4">
+          {dodItems.map((item, i) => (
+            <li key={i} className="flex items-start gap-2.5 text-[13px] leading-[20px] text-[var(--taste-ink)]">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#2563eb"
+                strokeWidth="2.2"
+                className="mt-1 shrink-0"
+                aria-hidden="true"
+              >
+                <path d="m9 12 2 2 4-4" />
+                <circle cx="12" cy="12" r="9" />
+              </svg>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Checkpoints */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between border-b border-[var(--taste-line)] pb-2">
-          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
-            Roadmap Checkpoint (dari PM)
-          </h2>
-          <span className="text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
-            {checkpoints.length} tahap
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--taste-line)] pb-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+              Roadmap Checkpoint (dari PM)
+            </h2>
+            <span className="text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
+              ({visibleCheckpoints.length})
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1">
+            {FILTER_TABS.map((tab) => {
+              const active = filter === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilter(tab.id)}
+                  className={`rounded-[6px] px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    active
+                      ? 'bg-[var(--taste-blue)] text-white'
+                      : 'text-[var(--taste-ink-soft)] hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              )
+            })}
+          </div>
         </div>
 
-        {checkpoints.length === 0 ? (
+        {visibleCheckpoints.length === 0 ? (
           <p className="py-4 text-[13px] text-[var(--taste-ink-muted)]">
-            Belum ada tahapan checkpoint dari PM untuk project ini.
+            {checkpoints.length === 0
+              ? 'Belum ada tahapan checkpoint dari PM untuk project ini.'
+              : 'Tidak ada checkpoint dengan status ini.'}
           </p>
         ) : (
           <div className="rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-5">
-            {checkpoints.map((cp, idx) => {
+            {visibleCheckpoints.map((cp, idx) => {
               const tag = cp.tag || 'feature'
               const tagClass = TAG_STYLES[tag] || 'bg-[#f3f4f6] text-[#374151]'
               const isOpen = Boolean(expandedCpIds[cp.id])
-              const isLast = idx === checkpoints.length - 1
+              const isLast = idx === visibleCheckpoints.length - 1
               return (
                 <div key={cp.id} className="flex gap-3.5">
                   <div className="flex w-[26px] shrink-0 flex-col items-center">
