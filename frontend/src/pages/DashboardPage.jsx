@@ -9,15 +9,29 @@ import {
 } from '../api'
 import { formatDuration, formatMoney, formatRate } from '../lib/format'
 
-export default function DashboardPage({ user, onNavigate }) {
+const RANGE_TABS = [
+  { id: 'today', label: 'Hari Ini' },
+  { id: '7d', label: '7 Hari' },
+  { id: '30d', label: '30 Hari' },
+  { id: 'all', label: 'Semua' },
+]
+
+const TAG_STYLES = {
+  feature: 'bg-[#dbeafe] text-[#1d4ed8]',
+  bugfix: 'bg-[#fee2e2] text-[#b91c1c]',
+  refactor: 'bg-[#ffedd5] text-[#c2410c]',
+  docs: 'bg-[#f3f4f6] text-[#374151]',
+  ops: 'bg-[#ede9fe] text-[#5b21b6]',
+  design: 'bg-[#dcfce7] text-[#166534]',
+}
+
+export default function DashboardPage({ user, searchQuery = '', onNavigate }) {
   const [projects, setProjects] = useState([])
   const [schedules, setSchedules] = useState([])
   const [summary, setSummary] = useState(null)
   const [range, setRange] = useState('7d')
   const [activeSession, setActiveSession] = useState(null)
   const [nowMs, setNowMs] = useState(Date.now())
-  const [closingNote, setClosingNote] = useState('')
-  const [markDone, setMarkDone] = useState(false)
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -75,17 +89,12 @@ export default function DashboardPage({ user, onNavigate }) {
     }
   }
 
-  async function handleClockOut(e) {
-    e.preventDefault()
+  async function handleQuickStop(e) {
+    e.stopPropagation()
     setError('')
     setBusy(true)
     try {
-      await clockOut({
-        closing_note: closingNote,
-        mark_schedule_done: markDone,
-      })
-      setClosingNote('')
-      setMarkDone(false)
+      await clockOut({})
       await load(false)
     } catch (err) {
       setError(err.message)
@@ -94,317 +103,352 @@ export default function DashboardPage({ user, onNavigate }) {
     }
   }
 
+  const q = searchQuery.trim().toLowerCase()
+  const filteredProjects = q
+    ? projects.filter(
+        (p) =>
+          p.code.toLowerCase().includes(q) ||
+          p.name.toLowerCase().includes(q),
+      )
+    : projects
+  const filteredSchedules = q
+    ? schedules.filter(
+        (s) =>
+          s.title.toLowerCase().includes(q) ||
+          (s.project_code || '').toLowerCase().includes(q) ||
+          (s.tag || '').toLowerCase().includes(q),
+      )
+    : schedules
+
   const liveSeconds = activeSession
     ? Math.max(0, Math.floor((nowMs - new Date(activeSession.started_at).getTime()) / 1000))
     : 0
   const liveEarned = activeSession
     ? (liveSeconds / 3600) * Number(activeSession.hourly_rate_snapshot || 0)
     : 0
-  const liveIdleSeconds = activeSession
-    ? Math.max(0, Math.floor((nowMs - new Date(activeSession.last_activity_at).getTime()) / 1000))
-    : 0
+
+  const plannedCount = schedules.filter((s) => s.status === 'planned').length
+  const inProgressCount = schedules.filter((s) => s.status === 'in_progress').length
+  const doneCount = schedules.filter((s) => s.status === 'done').length
 
   return (
-    <section className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <section className="space-y-7">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-lg font-semibold">Dashboard</h1>
-          <p className="mt-1 text-sm text-neutral-600">
-            Login aktif sebagai {user.email} ({user.role}).
+          <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)]">
+            Overview
+          </h1>
+          <p className="mt-0.5 text-[12px] text-[var(--taste-ink-soft)]">
+            {user.name} · {user.email}
           </p>
         </div>
+
+        {activeSession ? (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => onNavigate('timer')}
+            onKeyDown={(e) => e.key === 'Enter' && onNavigate('timer')}
+            className="relative flex w-full max-w-[380px] cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] px-3.5 py-2.5 pb-3 transition-colors duration-150 hover:bg-[var(--taste-surface)]"
+            title="Buka halaman Timer"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--taste-green)]" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-semibold text-[var(--taste-ink)]">
+                  {activeSession.project_code} · {activeSession.project_name}
+                </p>
+                <p className="text-[11px] text-[var(--taste-ink-soft)] tabular-nums">
+                  {formatMoney(liveEarned, activeSession.currency)} · +{formatMoney(activeSession.typing_bonus || 0, activeSession.currency)}
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2.5">
+              <span className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)] tabular-nums">
+                {formatDuration(liveSeconds)}
+              </span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleQuickStop}
+                aria-label="Clock-out cepat"
+                title="Clock-out"
+                className="grid h-8 w-8 place-items-center rounded-full bg-[var(--taste-ink)] text-white transition-colors duration-150 hover:bg-[#dc2626] active:scale-[0.94] disabled:opacity-50"
+              >
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+                  <rect width="10" height="10" rx="2" />
+                </svg>
+              </button>
+            </div>
+            <div className="absolute inset-x-0 bottom-0 h-[3px] bg-[var(--taste-surface)]">
+              <div className="h-full w-1/3 bg-[var(--taste-blue)]" />
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onNavigate('timer')}
+            className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
+          >
+            Shift Off · Buka Timer
+          </button>
+        )}
+      </div>
+
+      {error && <p role="alert" className="text-[13px] text-[#b91c1c]">{error}</p>}
+
+      <div className="flex items-center justify-between border-b border-[var(--taste-line)]">
+        <div className="flex gap-5" role="tablist" aria-label="Filter periode">
+          {RANGE_TABS.map((item) => {
+            const active = range === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setRange(item.id)}
+                className={`-mb-px border-b-2 pb-2.5 text-[13px] font-medium transition-colors duration-150 ${
+                  active
+                    ? 'border-[var(--taste-ink)] text-[var(--taste-ink)]'
+                    : 'border-transparent text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
+                }`}
+              >
+                {item.label}
+              </button>
+            )
+          })}
+        </div>
+
         <button
           type="button"
           onClick={() => load(true)}
           disabled={loading}
-          className="border border-neutral-300 px-3 py-1 text-sm disabled:opacity-50"
+          className="mb-2 rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)] disabled:opacity-50"
         >
-          {loading ? 'Memuat...' : 'Refresh'}
+          {loading ? '...' : 'Refresh'}
         </button>
       </div>
 
-      {error && (
-        <p role="alert" className="text-sm text-red-700">{error}</p>
-      )}
-
-      <div className="space-y-3 border border-neutral-300 p-4">
-        <h2 className="text-sm font-semibold">
-          Status Shift: {activeSession ? 'Active / Clocked-in' : 'Off'}
-        </h2>
-
-        {activeSession ? (
-          <div className="space-y-3 text-sm">
-            <div>
-              <span className="font-semibold">
-                {activeSession.project_code} - {activeSession.project_name}
-              </span>
-              {activeSession.schedule_title && (
-                <span className="text-neutral-600"> | Task: {activeSession.schedule_title}</span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-6">
-              <div>
-                <span className="block text-xs text-neutral-600">Durasi Berjalan</span>
-                <span className="font-mono text-base font-semibold">
-                  {formatDuration(liveSeconds)}
-                </span>
-              </div>
-              <div>
-                <span className="block text-xs text-neutral-600">Estimasi Pendapatan</span>
-                <span className="font-mono text-base font-semibold">
-                  {formatMoney(liveEarned, activeSession.currency)}
-                </span>
-              </div>
-              <div>
-                <span className="block text-xs text-neutral-600">Bonus Ketikan</span>
-                <span className="font-mono text-base font-semibold">
-                  {formatMoney(activeSession.typing_bonus || 0, activeSession.currency)}
-                </span>
-              </div>
-              <div>
-                <span className="block text-xs text-neutral-600">Tarif Snapshot</span>
-                <span>{formatRate(activeSession.hourly_rate_snapshot, activeSession.currency)}</span>
-              </div>
-              <div>
-                <span className="block text-xs text-neutral-600">Idle</span>
-                <span>
-                  {formatDuration(liveIdleSeconds)} / {formatDuration(activeSession.idle_timeout_seconds || 600)}
-                </span>
-              </div>
-            </div>
-
-            <p className="text-xs text-neutral-600">
-              Aktivitas tercatat: {activeSession.file_changes_count} perubahan file, {activeSession.git_commits_count} commit, {activeSession.keystroke_count} ketikan, {activeSession.mouse_clicks_count || 0} klik mouse.
-            </p>
-
-            <form onSubmit={handleClockOut} className="space-y-2 border-t border-neutral-300 pt-3">
-              <div>
-                <label htmlFor="closing-note" className="block text-xs text-neutral-600">
-                  Catatan hasil singkat
-                </label>
-                <input
-                  id="closing-note"
-                  type="text"
-                  placeholder="Ringkasan hasil sesi ini..."
-                  value={closingNote}
-                  onChange={(e) => setClosingNote(e.target.value)}
-                  className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-                />
-              </div>
-
-              {activeSession.schedule_id && (
-                <label className="flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={markDone}
-                    onChange={(e) => setMarkDone(e.target.checked)}
-                  />
-                  Tandai task terkait sebagai done
-                </label>
-              )}
-
-              <button
-                type="submit"
-                disabled={busy}
-                className="border border-neutral-900 bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50"
-              >
-                {busy ? 'Menutup...' : 'Clock-out'}
-              </button>
-            </form>
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <div className="taste-dotted flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4">
+          <div className="flex items-center justify-between text-[13px] text-[var(--taste-ink-soft)]">
+            <span>Pendapatan + Bonus</span>
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--taste-blue)]" aria-hidden="true" />
           </div>
-        ) : (
-          <p className="text-sm text-neutral-600">
-            Belum ada shift aktif. Pilih Clock-in dari salah satu project atau tugas hari ini.
-          </p>
-        )}
-      </div>
-
-      <div className="space-y-3 border border-neutral-300 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Ringkasan Pendapatan</h2>
-          <div className="flex gap-1 text-xs">
-            {[
-              { id: 'today', label: 'Hari Ini' },
-              { id: '7d', label: '7 Hari' },
-              { id: '30d', label: '30 Hari' },
-              { id: 'all', label: 'Semua' },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setRange(item.id)}
-                className={
-                  range === item.id
-                    ? 'border border-neutral-900 bg-neutral-900 px-2 py-1 text-white'
-                    : 'border border-neutral-300 px-2 py-1'
-                }
-              >
-                {item.label}
-              </button>
-            ))}
+          <div className="text-[28px] leading-[34px] font-semibold tracking-[-0.03em] text-[var(--taste-ink)] tabular-nums">
+            {summary ? formatMoney(summary.grand_total, 'IDR') : 'Rp 0'}
+          </div>
+          <div className="flex items-center gap-1.5 text-[12px] text-[var(--taste-ink-soft)] tabular-nums">
+            <span className="grid h-4 w-4 place-items-center rounded-full bg-[var(--taste-green-bg)] text-[10px] font-semibold text-[var(--taste-green)]">+</span>
+            <span>Bonus {summary ? formatMoney(summary.total_bonuses, 'IDR') : 'Rp 0'}</span>
           </div>
         </div>
 
-        {summary && (
-          <div className="space-y-4 text-sm">
-            <div className="flex flex-wrap gap-6">
-              <div>
-                <span className="block text-xs text-neutral-600">Total Pendapatan + Bonus</span>
-                <span className="font-mono text-base font-semibold">
-                  {formatMoney(summary.grand_total, 'IDR')}
+        <div className="taste-dotted flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4">
+          <div className="flex items-center justify-between text-[13px] text-[var(--taste-ink-soft)]">
+            <span>Jam Aktif</span>
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--taste-orange)]" aria-hidden="true" />
+          </div>
+          <div className="text-[28px] leading-[34px] font-semibold tracking-[-0.03em] text-[var(--taste-ink)] tabular-nums">
+            {summary ? formatDuration(summary.total_active_seconds) : '00:00:00'}
+          </div>
+          <div className="flex items-center gap-1.5 text-[12px] text-[var(--taste-ink-soft)]">
+            <span className="grid h-4 w-4 place-items-center rounded-full bg-[var(--taste-green-bg)] text-[10px] font-semibold text-[var(--taste-green)]">+</span>
+            <span>Tracked via watcher & evdev</span>
+          </div>
+        </div>
+
+        <div className="taste-dotted flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4">
+          <div className="flex items-center justify-between text-[13px] text-[var(--taste-ink-soft)]">
+            <span>Sesi Selesai</span>
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[var(--taste-green)]" aria-hidden="true" />
+          </div>
+          <div className="text-[28px] leading-[34px] font-semibold tracking-[-0.03em] text-[var(--taste-ink)] tabular-nums">
+            {summary ? summary.total_sessions : 0}
+          </div>
+          <div className="flex items-center gap-1.5 text-[12px] text-[var(--taste-ink-soft)] tabular-nums">
+            <span className="grid h-4 w-4 place-items-center rounded-full bg-[var(--taste-green-bg)] text-[10px] font-semibold text-[var(--taste-green)]">✓</span>
+            <span>{projects.length} project aktif</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+          Workload Hari Ini
+        </h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[
+            { label: 'Planned', count: plannedCount, color: '#9a9a9a', sub: 'Menunggu dikerjakan' },
+            { label: 'In progress', count: inProgressCount, color: '#f97316', sub: 'Sedang berjalan' },
+            { label: 'Done', count: doneCount, color: '#16a34a', sub: 'Selesai hari ini' },
+          ].map((w) => (
+            <div
+              key={w.label}
+              className="flex items-center justify-between rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] px-4 py-3"
+            >
+              <div className="flex items-center gap-3">
+                <span
+                  className="grid h-8 w-8 place-items-center rounded-full border-[2.5px] border-[var(--taste-surface)] text-[13px] font-semibold text-[var(--taste-ink)] tabular-nums"
+                  style={{ borderTopColor: w.color }}
+                >
+                  {w.count}
                 </span>
-              </div>
-              <div>
-                <span className="block text-xs text-neutral-600">Total Jam Aktif</span>
-                <span className="font-mono text-base font-semibold">
-                  {formatDuration(summary.total_active_seconds)}
-                </span>
-              </div>
-              <div>
-                <span className="block text-xs text-neutral-600">Sesi Selesai</span>
-                <span className="font-semibold">{summary.total_sessions}</span>
+                <div>
+                  <p className="text-[13px] font-medium text-[var(--taste-ink)]">{w.label}</p>
+                  <p className="text-[11px] text-[var(--taste-ink-muted)]">{w.sub}</p>
+                </div>
               </div>
             </div>
-
-            {summary.daily_activity?.length > 0 && (
-              <div className="space-y-2 border-t border-neutral-300 pt-3">
-                <p className="text-xs font-semibold text-neutral-600">Aktivitas Harian</p>
-                {(() => {
-                  const maxSec = Math.max(1, ...summary.daily_activity.map((d) => d.active_seconds))
-                  return summary.daily_activity.map((d) => (
-                    <div key={d.date} className="flex items-center gap-3 text-xs">
-                      <span className="w-24 shrink-0 font-mono">{d.date}</span>
-                      <div className="h-3 flex-1 bg-neutral-200">
-                        <div
-                          className="h-3 bg-neutral-800"
-                          style={{ width: `${Math.max(4, Math.round((d.active_seconds / maxSec) * 100))}%` }}
-                        />
-                      </div>
-                      <span className="w-20 shrink-0 text-right font-mono">
-                        {formatDuration(d.active_seconds)}
-                      </span>
-                    </div>
-                  ))
-                })()}
-              </div>
-            )}
-          </div>
-        )}
+          ))}
+        </div>
       </div>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Project Aktif ({projects.length})</h2>
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+            Project & Kapasitas ({filteredProjects.length})
+          </h2>
           <button
             type="button"
             onClick={() => onNavigate('projects')}
-            className="border border-neutral-300 px-2 py-1 text-xs"
+            className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
           >
             Kelola Projects
           </button>
         </div>
 
         {loading ? (
-          <p className="text-sm text-neutral-600">Memuat...</p>
-        ) : projects.length === 0 ? (
-          <p className="border border-neutral-300 p-4 text-sm text-neutral-600">
-            Belum ada project aktif.
-          </p>
+          <p className="text-[13px] text-[var(--taste-ink-soft)]">Memuat...</p>
+        ) : filteredProjects.length === 0 ? (
+          <div className="rounded-[12px] border border-[var(--taste-line)] p-4 text-[13px] text-[var(--taste-ink-soft)]">
+            Tidak ada project aktif yang cocok.
+          </div>
         ) : (
-          <ul className="divide-y divide-neutral-300 border border-neutral-300">
-            {projects.map((p) => (
-              <li key={p.id} className="flex flex-col gap-2 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="inline-block h-3 w-3 border border-neutral-300"
-                      style={{ backgroundColor: p.color }}
-                      aria-hidden="true"
-                    />
-                    <span className="font-semibold">{p.code}</span>
-                    <span>{p.name}</span>
-                    <span className="text-xs text-neutral-600">
-                      ({formatRate(p.hourly_rate, p.currency)})
-                    </span>
-                  </div>
-                  {p.description && <p className="text-neutral-700">{p.description}</p>}
-                  {p.budget_hours > 0 && (
-                    <div className="flex items-center gap-2 text-xs text-neutral-600">
-                      <span>Budget: {Number(p.used_hours || 0).toFixed(1)}j / {p.budget_hours}j</span>
-                      <div className="h-2 w-28 bg-neutral-200">
-                        <div
-                          className="h-2 bg-neutral-800"
-                          style={{ width: `${Math.min(100, Math.round(((p.used_hours || 0) / p.budget_hours) * 100))}%` }}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {filteredProjects.map((p) => {
+              const hasBudget = p.budget_hours > 0
+              const pct = hasBudget ? Math.min(100, Math.round(((p.used_hours || 0) / p.budget_hours) * 100)) : 0
+              return (
+                <div
+                  key={p.id}
+                  className="flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: p.color || '#2563eb' }}
+                          aria-hidden="true"
                         />
+                        <span className="truncate text-[13px] font-semibold text-[var(--taste-ink)]">
+                          {p.code} · {p.name}
+                        </span>
                       </div>
+                      <p className="mt-1 text-[12px] text-[var(--taste-ink-soft)] tabular-nums">
+                        {formatRate(p.hourly_rate, p.currency)}
+                        {hasBudget ? ` · ${Number(p.used_hours || 0).toFixed(1)}j / ${p.budget_hours}j (${pct}%)` : ''}
+                      </p>
+                    </div>
+
+                    {!activeSession && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleClockIn(p.id)}
+                        className="shrink-0 rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink)] transition-colors hover:bg-[var(--taste-surface)] active:scale-[0.97] disabled:opacity-50"
+                      >
+                        Clock-in
+                      </button>
+                    )}
+                  </div>
+
+                  {hasBudget && (
+                    <div className="taste-hatched h-2.5 rounded-full p-0.5">
+                      <div
+                        className="h-full rounded-full"
+                        style={{
+                          width: `${Math.max(pct > 0 ? 4 : 0, pct)}%`,
+                          backgroundColor: p.color || '#2563eb',
+                        }}
+                      />
                     </div>
                   )}
-                  {p.repo_path && <p className="text-xs text-neutral-600">{p.repo_path}</p>}
                 </div>
-
-                {!activeSession && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => handleClockIn(p.id)}
-                    className="border border-neutral-300 px-3 py-1 text-sm disabled:opacity-50"
-                  >
-                    Clock-in
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
+              )
+            })}
+          </div>
         )}
       </div>
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Tugas Hari Ini ({schedules.length})</h2>
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+            Tugas Hari Ini ({filteredSchedules.length})
+          </h2>
           <button
             type="button"
             onClick={() => onNavigate('schedule')}
-            className="border border-neutral-300 px-2 py-1 text-xs"
+            className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
           >
             Kelola Schedule
           </button>
         </div>
 
         {loading ? (
-          <p className="text-sm text-neutral-600">Memuat...</p>
-        ) : schedules.length === 0 ? (
-          <p className="border border-neutral-300 p-4 text-sm text-neutral-600">
+          <p className="text-[13px] text-[var(--taste-ink-soft)]">Memuat...</p>
+        ) : filteredSchedules.length === 0 ? (
+          <div className="rounded-[12px] border border-[var(--taste-line)] p-4 text-[13px] text-[var(--taste-ink-soft)]">
             Belum ada tugas untuk hari ini.
-          </p>
+          </div>
         ) : (
-          <ul className="divide-y divide-neutral-300 border border-neutral-300">
-            {schedules.map((s) => (
-              <li key={s.id} className="flex flex-col gap-2 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-1">
-                  <div>
-                    <span className="font-semibold">{s.title}</span>{' '}
-                    <span className="text-neutral-600">
-                      [{s.tag || 'feature'}] ({s.project_code} - {s.target_minutes} menit) [{s.status}]
+          <ul className="divide-y divide-[var(--taste-line)] overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
+            {filteredSchedules.map((s, idx) => {
+              const tag = s.tag || 'feature'
+              const tagClass = TAG_STYLES[tag] || 'bg-[#f3f4f6] text-[#374151]'
+              const canStart = !activeSession && s.status !== 'done' && s.status !== 'skipped'
+              return (
+                <li
+                  key={s.id}
+                  className="flex flex-col gap-3 px-4 py-3 transition-colors duration-150 hover:bg-[var(--taste-surface)] sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-[var(--taste-line)] text-[11px] font-semibold tabular-nums text-[var(--taste-ink)]"
+                      style={{ borderTopColor: s.project_color || '#2563eb' }}
+                    >
+                      {idx + 1}
                     </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-medium text-[var(--taste-ink)]">
+                        {s.title}
+                      </p>
+                      <p className="text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
+                        {s.project_code} · {s.target_minutes} menit · {s.status}
+                      </p>
+                    </div>
                   </div>
-                  {s.standup_note && (
-                    <p className="text-neutral-700">Brief/Standup: {s.standup_note}</p>
-                  )}
-                </div>
 
-                {!activeSession && s.status !== 'done' && s.status !== 'skipped' && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => handleClockIn(s.project_id, s.id, s.standup_note)}
-                    className="border border-neutral-900 px-3 py-1 text-sm disabled:opacity-50"
-                  >
-                    Clock-in
-                  </button>
-                )}
-              </li>
-            ))}
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${tagClass}`}>
+                      {tag}
+                    </span>
+                    {canStart && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleClockIn(s.project_id, s.id, s.standup_note)}
+                        className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink)] transition-colors hover:border-[#d4d4d4] active:scale-[0.97] disabled:opacity-50"
+                      >
+                        Clock-in
+                      </button>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         )}
       </div>

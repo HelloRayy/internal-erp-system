@@ -24,3 +24,22 @@ body {
   font-family: var(--taste-sans);
   -webkit-font-smoothing: antialiased;
 }
+
+.taste-dotted {
+  background-color: var(--taste-ground);
+  background-image:
+    radial-gradient(circle at 92% 18%, rgba(255, 255, 255, 0) 0%, #ffffff 68%),
+    radial-gradient(circle at 1px 1px, #e5e7eb 1px, transparent 0);
+  background-size: 100% 100%, 8px 8px;
+  background-position: 0 0, right top;
+}
+
+.taste-hatched {
+  background: repeating-linear-gradient(
+    -45deg,
+    #f3f4f6,
+    #f3f4f6 4px,
+    #e5e7eb 4px,
+    #e5e7eb 6px
+  );
+}

@@ -48,7 +48,9 @@ function PortalShell({ user, onLogout }) {
             {tab === 'projects' && <ProjectsPage />}
             {tab === 'schedule' && <SchedulePage onClockIn={() => setTab('timer')} />}
             {tab === 'reports' && <ReportsPage />}
-            {tab === 'dashboard' && <DashboardPage user={user} onNavigate={setTab} />}
+            {tab === 'dashboard' && (
+              <DashboardPage user={user} searchQuery={searchQuery} onNavigate={setTab} />
+            )}
           </div>
         </main>
       </div>
