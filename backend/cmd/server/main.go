@@ -8,6 +8,8 @@ import (
 
 	"internal-erp/backend/internal/auth"
 	"internal-erp/backend/internal/db"
+	"internal-erp/backend/internal/projects"
+	"internal-erp/backend/internal/schedules"
 )
 
 func main() {
@@ -36,6 +38,8 @@ func main() {
 	}
 
 	authHandler := auth.NewHandler(conn, jwtSecret)
+	projectHandler := projects.NewHandler(conn)
+	scheduleHandler := schedules.NewHandler(conn)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
@@ -54,6 +58,17 @@ func main() {
 
 	// Protected API endpoints
 	mux.Handle("GET /api/v1/auth/me", authHandler.RequireAuth(http.HandlerFunc(authHandler.Me)))
+
+	mux.Handle("GET /api/v1/projects", authHandler.RequireAuth(http.HandlerFunc(projectHandler.List)))
+	mux.Handle("POST /api/v1/projects", authHandler.RequireAuth(http.HandlerFunc(projectHandler.Create)))
+	mux.Handle("GET /api/v1/projects/{id}", authHandler.RequireAuth(http.HandlerFunc(projectHandler.Get)))
+	mux.Handle("PUT /api/v1/projects/{id}", authHandler.RequireAuth(http.HandlerFunc(projectHandler.Update)))
+	mux.Handle("DELETE /api/v1/projects/{id}", authHandler.RequireAuth(http.HandlerFunc(projectHandler.Delete)))
+
+	mux.Handle("GET /api/v1/schedules", authHandler.RequireAuth(http.HandlerFunc(scheduleHandler.List)))
+	mux.Handle("POST /api/v1/schedules", authHandler.RequireAuth(http.HandlerFunc(scheduleHandler.Create)))
+	mux.Handle("PATCH /api/v1/schedules/{id}", authHandler.RequireAuth(http.HandlerFunc(scheduleHandler.Patch)))
+	mux.Handle("DELETE /api/v1/schedules/{id}", authHandler.RequireAuth(http.HandlerFunc(scheduleHandler.Delete)))
 
 	addr := ":" + port
 	log.Printf("Backend Mini ERP jalan di http://localhost%s (db: %s)", addr, dbPath)

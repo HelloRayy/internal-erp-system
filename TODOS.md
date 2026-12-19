@@ -12,10 +12,10 @@ Sumber spesifikasi: [PRD-Mini-ERP-Internal.md](./PRD-Mini-ERP-Internal.md)
 - [x] Buat halaman Setup Akun Awal & Login di frontend (light mode barebones tanpa desain kustom) serta proteksi route
 
 ## Fase 2 - Project & Daily Schedule (Core CRUD)
-- [ ] Backend CRUD Projects (`/api/v1/projects`): nama, kode, deskripsi, `repo_path`, `hourly_rate`, `currency`, warna, status
-- [ ] Frontend halaman **Projects** (tambah, edit, arsipkan project)
-- [ ] Backend CRUD Schedules (`/api/v1/schedules?date=YYYY-MM-DD`): judul task, project, `target_minutes`, `standup_note`, status (`planned`/`in_progress`/`done`/`skipped`)
-- [ ] Frontend panel **Today's Schedule** lengkap dengan input standup singkat dan tombol **Clock-in**
+- [x] Backend CRUD Projects (`/api/v1/projects`): nama, kode, deskripsi, `repo_path`, `hourly_rate`, `currency`, warna, status
+- [x] Frontend halaman **Projects** (tambah, edit, arsipkan project)
+- [x] Backend CRUD Schedules (`/api/v1/schedules?date=YYYY-MM-DD`): judul task, project, `target_minutes`, `standup_note`, status (`planned`/`in_progress`/`done`/`skipped`)
+- [x] Frontend panel **Today's Schedule** lengkap dengan input standup singkat dan tombol **Clock-in** (disabled menunggu Fase 3)
 
 ## Fase 3 - Active Shift, Tracking Engine & Auto-Idle
 - [ ] Backend `GET /api/v1/sessions/active`, `POST /api/v1/sessions/clock-in`, `POST /api/v1/sessions/clock-out`

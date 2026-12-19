@@ -38,3 +38,53 @@ export function logout() {
     method: 'POST',
   })
 }
+
+export function listProjects(status = '') {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : ''
+  return request(`/api/v1/projects${qs}`)
+}
+
+export function createProject(payload) {
+  return request('/api/v1/projects', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateProject(id, payload) {
+  return request(`/api/v1/projects/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteProject(id) {
+  return request(`/api/v1/projects/${id}`, {
+    method: 'DELETE',
+  })
+}
+
+export function listSchedules(date) {
+  const qs = date ? `?date=${encodeURIComponent(date)}` : ''
+  return request(`/api/v1/schedules${qs}`)
+}
+
+export function createSchedule(payload) {
+  return request('/api/v1/schedules', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function patchSchedule(id, payload) {
+  return request(`/api/v1/schedules/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteSchedule(id) {
+  return request(`/api/v1/schedules/${id}`, {
+    method: 'DELETE',
+  })
+}

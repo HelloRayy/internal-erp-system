@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getAuthStatus, login, logout, setupAccount } from './api'
+import ProjectsPage from './ProjectsPage'
+import SchedulePage from './SchedulePage'
 
 function SetupForm({ onSuccess }) {
   const [name, setName] = useState('')
@@ -167,6 +169,7 @@ function LoginForm({ onSuccess }) {
 
 function PortalShell({ user, onLogout }) {
   const [loggingOut, setLoggingOut] = useState(false)
+  const [tab, setTab] = useState('dashboard')
 
   async function handleLogout() {
     setLoggingOut(true)
@@ -180,8 +183,30 @@ function PortalShell({ user, onLogout }) {
 
   return (
     <div className="min-h-screen">
-      <header className="flex items-center justify-between border-b border-neutral-300 px-6 py-3">
-        <span className="text-sm font-semibold">Mini ERP Internal</span>
+      <header className="flex flex-col gap-3 border-b border-neutral-300 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="text-sm font-semibold">Mini ERP Internal</span>
+          <nav aria-label="Menu utama" className="flex gap-2 text-sm">
+            {[
+              { id: 'dashboard', label: 'Dashboard' },
+              { id: 'projects', label: 'Projects' },
+              { id: 'schedule', label: 'Schedule' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={
+                  tab === item.id
+                    ? 'border border-neutral-900 bg-neutral-900 px-3 py-1 text-white'
+                    : 'border border-neutral-300 px-3 py-1'
+                }
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+        </div>
         <div className="flex items-center gap-4 text-sm">
           <span>{user.name}</span>
           <button
@@ -195,20 +220,36 @@ function PortalShell({ user, onLogout }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-6 py-8">
-        <h1 className="text-lg font-semibold">Dashboard (Kerangka Fase 1)</h1>
-        <p className="mt-2 text-sm text-neutral-600">
-          Login aktif sebagai {user.email} ({user.role}).
-        </p>
-
-        <nav aria-label="Menu utama" className="mt-6 border-t border-neutral-300 pt-4">
-          <ul className="space-y-2 text-sm">
-            <li>Projects & Rate Registry (Fase 2)</li>
-            <li>Today&apos;s Schedule & Check-in (Fase 2)</li>
-            <li>Active Shift & Tracking (Fase 3)</li>
-            <li>Salary Dashboard & Reports (Fase 4)</li>
-          </ul>
-        </nav>
+      <main className="mx-auto max-w-4xl px-6 py-8">
+        {tab === 'projects' && <ProjectsPage />}
+        {tab === 'schedule' && <SchedulePage />}
+        {tab === 'dashboard' && (
+          <section className="space-y-4">
+            <h1 className="text-lg font-semibold">Dashboard</h1>
+            <p className="text-sm text-neutral-600">
+              Login aktif sebagai {user.email} ({user.role}).
+            </p>
+            <div className="flex flex-wrap gap-2 text-sm">
+              <button
+                type="button"
+                onClick={() => setTab('projects')}
+                className="border border-neutral-300 px-3 py-2"
+              >
+                Buka Projects & Rate Registry
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('schedule')}
+                className="border border-neutral-300 px-3 py-2"
+              >
+                Buka Daily Schedule
+              </button>
+            </div>
+            <p className="text-xs text-neutral-600">
+              Active Shift & Tracking menyusul di Fase 3. Salary Dashboard & Reports menyusul di Fase 4.
+            </p>
+          </section>
+        )}
       </main>
     </div>
   )
