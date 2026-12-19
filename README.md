@@ -4,11 +4,17 @@ Portal kerja internal localhost (React + Vite + Go + SQLite).
 
 ## Menjalankan Lokal
 
-Cara cepat (satu perintah dari root):
+Cara cepat mode ringan (default, ~15 MB RAM, 1 proses Go di `http://localhost:8080`):
 ```bash
 ./dev.sh
 ```
-Backend (`http://localhost:8080`) dan frontend (`http://localhost:5173`) langsung jalan bareng. Tekan `Ctrl+C` untuk mematikan keduanya.
+Build backend + frontend statis otomatis kalau ada perubahan, lalu langsung jalankan satu binary Go yang melayani API dan UI sekaligus.
+
+Mode development dengan Vite HMR (`http://localhost:5173`):
+```bash
+./dev.sh --dev
+```
+Tekan `Ctrl+C` untuk mematikan server.
 
 Atau manual terpisah:
 1. Backend Go (`http://localhost:8080`):

@@ -5,7 +5,9 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"internal-erp/backend/internal/auth"
@@ -94,9 +96,49 @@ func main() {
 	mux.Handle("POST /api/v1/sessions/clock-out", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.ClockOut)))
 	mux.Handle("POST /api/v1/sessions/heartbeat", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.Heartbeat)))
 
+	if os.Getenv("SERVE_STATIC") != "0" {
+		if distDir := findFrontendDist(); distDir != "" {
+			fsHandler := http.FileServer(http.Dir(distDir))
+			mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+				if strings.HasPrefix(r.URL.Path, "/api/") {
+					http.NotFound(w, r)
+					return
+				}
+				cleaned := filepath.Clean(strings.TrimPrefix(r.URL.Path, "/"))
+				target := filepath.Join(distDir, cleaned)
+				if cleaned != "." && cleaned != "" {
+					if info, err := os.Stat(target); err == nil && !info.IsDir() {
+						fsHandler.ServeHTTP(w, r)
+						return
+					}
+				}
+				http.ServeFile(w, r, filepath.Join(distDir, "index.html"))
+			})
+			log.Printf("serving frontend statis dari %s", distDir)
+		}
+	}
+
 	addr := ":" + port
 	log.Printf("Backend Mini ERP jalan di http://localhost%s (db: %s)", addr, dbPath)
 	if err := http.ListenAndServe(addr, mux); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func findFrontendDist() string {
+	candidates := []string{
+		os.Getenv("FRONTEND_DIST"),
+		"frontend/dist",
+		"../frontend/dist",
+		"../../frontend/dist",
+	}
+	for _, dir := range candidates {
+		if strings.TrimSpace(dir) == "" {
+			continue
+		}
+		if info, err := os.Stat(filepath.Join(dir, "index.html")); err == nil && !info.IsDir() {
+			return dir
+		}
+	}
+	return ""
 }

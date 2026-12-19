@@ -16,6 +16,7 @@ import (
 const (
 	defaultIdleTimeout = 10 * time.Minute
 	pollInterval       = 5 * time.Second
+	repoScanInterval   = 20 * time.Second
 )
 
 type fileSig struct {
@@ -24,11 +25,12 @@ type fileSig struct {
 }
 
 type activeTracker struct {
-	sessionID  int64
-	repoPath   string
-	cancel     context.CancelFunc
-	lastFiles  map[string]fileSig
-	lastCommit string
+	sessionID    int64
+	repoPath     string
+	cancel       context.CancelFunc
+	lastFiles    map[string]fileSig
+	lastCommit   string
+	lastRepoScan time.Time
 
 	mu            sync.Mutex
 	minuteBucket  time.Time
@@ -95,6 +97,7 @@ func (m *TrackerManager) Start(sessionID int64, repoPath string) {
 		if info, err := os.Stat(t.repoPath); err == nil && info.IsDir() {
 			t.lastFiles = snapshotRepoFiles(t.repoPath)
 			t.lastCommit = readGitHead(t.repoPath)
+			t.lastRepoScan = time.Now().UTC()
 		}
 	}
 
@@ -200,11 +203,14 @@ func (m *TrackerManager) tickDuration() time.Duration {
 func (m *TrackerManager) checkOnce(t *activeTracker) {
 	now := time.Now().UTC()
 
-	// 1. Poll aggregate keyboard/mouse input (evdev), repo file changes & git commits
+	// 1. Poll aggregate keyboard/mouse input (evdev) every tick;
+	// throttle expensive repo filesystem & git scans to repoScanInterval.
 	keys, clicks := m.evdev.drain()
 	fileChanges := 0
 	commitChanges := 0
-	if t.repoPath != "" {
+	shouldScanRepo := m.idleTimeout < 10*time.Second || t.lastRepoScan.IsZero() || now.Sub(t.lastRepoScan) >= repoScanInterval
+	if shouldScanRepo && t.repoPath != "" {
+		t.lastRepoScan = now
 		if info, err := os.Stat(t.repoPath); err == nil && info.IsDir() {
 			nextFiles := snapshotRepoFiles(t.repoPath)
 			fileChanges = countFileDiffs(t.lastFiles, nextFiles)
