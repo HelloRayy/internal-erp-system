@@ -439,13 +439,8 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
                     {!isLast && <div className="my-1 min-h-[16px] w-[1.5px] flex-1 bg-[var(--taste-line)]" />}
                   </div>
 
-                  <div className={`min-w-0 flex-1 ${isLast ? '' : 'pb-3.5'}`}>
-                    <button
-                      type="button"
-                      onClick={() => toggleCpDetail(cp.id)}
-                      aria-expanded={isOpen}
-                      className="-mx-1.5 -my-0.5 flex w-[calc(100%+12px)] items-center justify-between gap-2.5 rounded-[8px] px-1.5 py-1 text-left transition-colors hover:bg-[var(--taste-surface)]"
-                    >
+                  <div className={`min-w-0 flex-1 ${isLast ? '' : 'pb-4'}`}>
+                    <div className="flex items-center justify-between gap-2.5">
                       <span className="truncate text-[14px] font-semibold text-[var(--taste-ink)]">
                         {cp.title}
                       </span>
@@ -456,25 +451,32 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${tagClass}`}>
                           {tag}
                         </span>
-                        <svg
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          className={`text-[var(--taste-ink-muted)] transition-transform duration-150 ${
-                            isOpen ? 'rotate-90 text-[var(--taste-ink)]' : ''
-                          }`}
-                          aria-hidden="true"
-                        >
-                          <path d="m9 18 6-6-6-6" />
-                        </svg>
                       </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleCpDetail(cp.id)}
+                      aria-expanded={isOpen}
+                      className="mt-1 inline-flex items-center gap-1 text-[12px] font-medium text-[var(--taste-ink-muted)] transition-colors hover:text-[var(--taste-ink)]"
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        className={`transition-transform duration-150 ${isOpen ? 'rotate-90' : ''}`}
+                        aria-hidden="true"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                      <span>{isOpen ? 'Tutup target' : 'Lihat target'}</span>
                     </button>
 
                     {isOpen && (
-                      <p className="mt-1.5 pl-0.5 text-[13px] leading-[19px] text-[var(--taste-ink-soft)]">
+                      <p className="mt-1.5 text-[13px] leading-[19px] text-[var(--taste-ink-soft)]">
                         {cp.standup_note || 'Target: Selesaikan tahapan ini sesuai dokumen brief PM.'}
                       </p>
                     )}
