@@ -409,7 +409,7 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
   </div>
 </template>
 
-<template id="app-header" data-name="AppHeader · breadcrumb & search" data-w="720">
+<template id="app-header" data-name="AppHeader · breadcrumb, search & quick action" data-w="720">
   <style>
     :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
     .bar {
@@ -423,12 +423,19 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
     .crumb .cur { font-weight: 600; color: var(--taste-ink); }
     .right { display: flex; align-items: center; gap: 10px; }
     .search {
-      display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; width: 220px;
+      display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; width: 240px;
       background: var(--taste-surface); border-radius: var(--taste-radius); font-size: 12px; color: var(--taste-ink-soft);
     }
     .search input { border: 0; background: transparent; outline: 0; width: 100%; font: 400 12px var(--taste-sans); color: var(--taste-ink); }
-    .status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; background: var(--taste-green-bg); color: var(--taste-green); font-size: 12px; font-weight: 500; }
-    .dot { width: 7px; height: 7px; border-radius: 99px; background: var(--taste-green); }
+    .kbd { font-size: 10px; font-weight: 500; color: var(--taste-ink-muted); background: #fff; border: 1px solid var(--taste-line); border-radius: 4px; padding: 1px 5px; white-space: nowrap; }
+    .add {
+      height: 34px; padding: 0 12px; border-radius: var(--taste-radius);
+      border: 1px solid var(--taste-line); background: #fff; color: var(--taste-ink);
+      font: 500 12px var(--taste-sans); cursor: pointer;
+      transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease);
+    }
+    .add:hover { background: var(--taste-surface); }
+    .add:active { transform: scale(0.97); }
   </style>
   <header class="bar">
     <div class="crumb"><span class="root">Mini ERP</span><span class="sep">/</span><span class="cur">Dashboard</span></div>
@@ -436,8 +443,9 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
       <label class="search">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input type="text" placeholder="Cari project atau task...">
+        <span class="kbd">Ctrl K</span>
       </label>
-      <span class="status"><span class="dot"></span>Shift aktif</span>
+      <button type="button" class="add">+ New task</button>
     </div>
   </header>
 </template>
