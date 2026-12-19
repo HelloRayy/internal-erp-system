@@ -1,17 +1,11 @@
 import { useEffect, useState } from 'react'
 import { getAuthStatus, logout } from './api'
+import Sidebar from './components/Sidebar'
 import { LoginForm, SetupForm } from './pages/AuthPages'
 import DashboardPage from './pages/DashboardPage'
 import ProjectsPage from './pages/ProjectsPage'
 import ReportsPage from './pages/ReportsPage'
 import SchedulePage from './pages/SchedulePage'
-
-const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'schedule', label: 'Schedule' },
-  { id: 'reports', label: 'Reports' },
-]
 
 function PortalShell({ user, onLogout }) {
   const [loggingOut, setLoggingOut] = useState(false)
@@ -28,45 +22,22 @@ function PortalShell({ user, onLogout }) {
   }
 
   return (
-    <div className="min-h-screen">
-      <header className="flex flex-col gap-3 border-b border-neutral-300 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="text-sm font-semibold">Mini ERP Internal</span>
-          <nav aria-label="Menu utama" className="flex gap-2 text-sm">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={
-                  tab === item.id
-                    ? 'border border-neutral-900 bg-neutral-900 px-3 py-1 text-white'
-                    : 'border border-neutral-300 px-3 py-1'
-                }
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        </div>
-        <div className="flex items-center gap-4 text-sm">
-          <span>{user.name}</span>
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="border border-neutral-300 px-3 py-1 text-sm disabled:opacity-50"
-          >
-            {loggingOut ? 'Keluar...' : 'Logout'}
-          </button>
-        </div>
-      </header>
+    <div className="flex min-h-screen flex-col bg-[var(--taste-ground)] md:flex-row">
+      <Sidebar
+        user={user}
+        tab={tab}
+        onSelect={setTab}
+        onLogout={handleLogout}
+        loggingOut={loggingOut}
+      />
 
-      <main className="mx-auto max-w-4xl px-6 py-8">
-        {tab === 'projects' && <ProjectsPage />}
-        {tab === 'schedule' && <SchedulePage onClockIn={() => setTab('dashboard')} />}
-        {tab === 'reports' && <ReportsPage />}
-        {tab === 'dashboard' && <DashboardPage user={user} onNavigate={setTab} />}
+      <main className="min-w-0 flex-1 px-5 py-6 md:px-8 md:py-8">
+        <div className="mx-auto max-w-4xl">
+          {tab === 'projects' && <ProjectsPage />}
+          {tab === 'schedule' && <SchedulePage onClockIn={() => setTab('dashboard')} />}
+          {tab === 'reports' && <ReportsPage />}
+          {tab === 'dashboard' && <DashboardPage user={user} onNavigate={setTab} />}
+        </div>
       </main>
     </div>
   )
@@ -99,7 +70,7 @@ export default function App() {
   }, [])
 
   if (loading) {
-    return <p className="p-6 text-sm">Memuat...</p>
+    return <p className="p-6 text-sm text-[var(--taste-ink-soft)]">Memuat...</p>
   }
 
   if (error) {

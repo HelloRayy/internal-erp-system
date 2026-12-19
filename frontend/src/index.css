@@ -2,10 +2,25 @@
 
 :root {
   color-scheme: light;
+  --taste-ground: #ffffff;
+  --taste-surface: #f5f5f5;
+  --taste-ink: #171717;
+  --taste-ink-soft: #6b6b6b;
+  --taste-ink-muted: #9a9a9a;
+  --taste-line: #e6e6e6;
+  --taste-blue: #2563eb;
+  --taste-orange: #f97316;
+  --taste-green: #16a34a;
+  --taste-green-bg: #dcfce7;
+  --taste-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --taste-radius: 8px;
+  --taste-radius-lg: 12px;
+  --taste-ease: cubic-bezier(.2, .8, .2, 1);
 }
 
 body {
-  background-color: #ffffff;
-  color: #111111;
-  font-family: system-ui, -apple-system, sans-serif;
+  background-color: var(--taste-ground);
+  color: var(--taste-ink);
+  font-family: var(--taste-sans);
+  -webkit-font-smoothing: antialiased;
 }

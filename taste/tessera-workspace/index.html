@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · Tessera Workspace</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root { --canvas: #e9e9ec; --canvas-ink: #6e6e73; }
+  :root {
+    --taste-ground: #ffffff;
+    --taste-surface: #f5f5f5;
+    --taste-ink: #171717;
+    --taste-ink-soft: #6b6b6b;
+    --taste-ink-muted: #9a9a9a;
+    --taste-line: #e6e6e6;
+    --taste-blue: #2563eb;
+    --taste-orange: #f97316;
+    --taste-green: #16a34a;
+    --taste-green-bg: #dcfce7;
+    --taste-red: #ef4444;
+    --taste-lavender: #ede9fe;
+    --taste-lavender-ink: #5b21b6;
+    --taste-sans: "Inter", system-ui, -apple-system, sans-serif;
+    --taste-radius: 8px;
+    --taste-radius-lg: 12px;
+    --taste-ease: cubic-bezier(.2,.8,.2,1);
+  }
+  .tc-frame { background: transparent !important; box-shadow: none !important; }
+</style>
+<script src="canvas.js"></script>
+<script src="dx.js"></script>
+</head>
+<body>
+<!--
+TASTE · Tessera Workspace
+Source:   source.jpg (uploaded screenshot) · captured 2026-12-19
+          source.jpg is the reference: not committed, remove it before sharing
+Feels:    crisp, airy operational light UI; pure white ground, hairline dividers, tiny pops of semantic colour
+Rules:    - Ink #171717 / #6b6b6b / #9a9a9a on #ffffff; active pill #f5f5f5; never heavy drop shadows
+          - Hairlines 1px #e6e6e6; radius 8px on controls/nav pills, 12px on metric and capacity cards
+          - KPI figures 600 at 36/40, tracking -0.03em, tabular-nums; body 13/18 at 400–500
+          - Semantic accents (#2563eb blue, #f97316 orange, #16a34a green) live only in icons, rings, bars
+          - Active tab uses 2px #171717 bottom border; inactive tabs stay #6b6b6b with no background
+          - Hover: surface #f5f5f5 or ink shift, 140ms cubic-bezier(.2,.8,.2,1); zero bouncy motion
+Swaps:    Source UI sans -> Inter (Google Fonts): closest geometric neo-grotesk free face
+Avoid:    gradients, drop shadows, heavy black fills, pill-shaped buttons, saturated card backgrounds
+Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine once applied to app
+-->
+
+<template id="source" data-name="Source · reference screenshot" data-w="520">
+  <style>
+    :host { display: block; background: var(--taste-ground); border-radius: var(--taste-radius-lg); overflow: hidden; outline: 1px solid var(--taste-line); font: 12px/16px var(--taste-sans); color: var(--taste-ink-soft); }
+    img { display: block; width: 100%; height: auto; }
+    .cap { padding: 10px 14px; border-top: 1px solid var(--taste-line); }
+  </style>
+  <img src="source.jpg" alt="Reference workspace screenshot">
+  <div class="cap">source.jpg · uploaded screenshot · 1:1 crop reference</div>
+</template>
+
+<template id="palette" data-name="Palette · crisp neutral ground with semantic hues" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 12px/16px var(--taste-sans); border-radius: var(--taste-radius-lg); outline: 1px solid var(--taste-line); }
+    .wrap { padding: 24px; }
+    .strip { display: flex; height: 96px; border-radius: 10px; overflow: hidden; outline: 1px solid var(--taste-line); }
+    .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px 16px; margin-top: 18px; }
+    .keys i { display: block; width: 16px; height: 16px; border-radius: 5px; margin-bottom: 6px; outline: 1px solid var(--taste-line); }
+    .hex { font-weight: 500; font-variant-numeric: tabular-nums; }
+    .role { color: var(--taste-ink-soft); margin-top: 2px; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:58;background:#ffffff"></div>
+      <div style="flex:16;background:#f5f5f5"></div>
+      <div style="flex:10;background:#e6e6e6"></div>
+      <div style="flex:7;background:#171717"></div>
+      <div style="flex:4;background:#2563eb"></div>
+      <div style="flex:3;background:#f97316"></div>
+      <div style="flex:2;background:#16a34a"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#ffffff"></i><div class="hex">#ffffff</div><div class="role">ground · 58%</div></div>
+      <div><i style="background:#f5f5f5"></i><div class="hex">#f5f5f5</div><div class="role">active pill · 16%</div></div>
+      <div><i style="background:#e6e6e6"></i><div class="hex">#e6e6e6</div><div class="role">hairline border · 10%</div></div>
+      <div><i style="background:#171717"></i><div class="hex">#171717</div><div class="role">ink primary · 7%</div></div>
+      <div><i style="background:#6b6b6b"></i><div class="hex">#6b6b6b</div><div class="role">ink soft · labels</div></div>
+      <div><i style="background:#2563eb"></i><div class="hex">#2563eb</div><div class="role">accent · active/bar</div></div>
+      <div><i style="background:#f97316"></i><div class="hex">#f97316</div><div class="role">status · pending</div></div>
+      <div><i style="background:#16a34a"></i><div class="hex">#16a34a</div><div class="role">status · positive</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Inter neo-grotesk" data-w="480">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border-radius: var(--taste-radius-lg); outline: 1px solid var(--taste-line); }
+    .wrap { padding: 24px; }
+    .aa { font-size: 56px; line-height: 1; font-weight: 600; letter-spacing: -0.04em; }
+    .alpha { margin-top: 10px; font-size: 13px; color: var(--taste-ink-soft); letter-spacing: 0.01em; }
+    .rows { margin-top: 18px; border-top: 1px solid var(--taste-line); padding-top: 14px; display: grid; gap: 10px; font-size: 13px; }
+    .row { display: flex; justify-content: space-between; align-items: baseline; }
+    .meta { font-size: 12px; color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="aa">Aa</div>
+    <div class="alpha">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="rows">
+      <div class="row"><span style="font-weight:400">Regular 400</span><span class="meta">body, meta, counters</span></div>
+      <div class="row"><span style="font-weight:500">Medium 500</span><span class="meta">nav items, tabs, labels</span></div>
+      <div class="row"><span style="font-weight:600">Semibold 600</span><span class="meta">page titles, KPI numbers</span></div>
+    </div>
+    <div class="meta" style="margin-top:14px">Inter (swap for proprietary UI sans)</div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · crisp operational hierarchy" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border-radius: var(--taste-radius-lg); outline: 1px solid var(--taste-line); }
+    .wrap { padding: 24px; display: grid; gap: 16px; }
+    .item { display: grid; gap: 4px; border-bottom: 1px solid var(--taste-line); padding-bottom: 12px; }
+    .item:last-child { border-bottom: 0; padding-bottom: 0; }
+    .lbl { font-size: 11px; color: var(--taste-ink-muted); font-variant-numeric: tabular-nums; }
+  </style>
+  <div class="wrap">
+    <div class="item">
+      <div style="font-size:36px;line-height:40px;font-weight:600;letter-spacing:-0.03em;font-variant-numeric:tabular-nums">240h</div>
+      <div class="lbl">kpi · 600 · 36/40 · -0.03em · tabular-nums</div>
+    </div>
+    <div class="item">
+      <div style="font-size:18px;line-height:24px;font-weight:600;letter-spacing:-0.02em">Your work</div>
+      <div class="lbl">page title · 600 · 18/24 · -0.02em</div>
+    </div>
+    <div class="item">
+      <div style="font-size:14px;line-height:20px;font-weight:600;letter-spacing:-0.01em">Cycle capacity</div>
+      <div class="lbl">section title · 600 · 14/20 · -0.01em</div>
+    </div>
+    <div class="item">
+      <div style="font-size:13px;line-height:18px;font-weight:500">Assigned tasks</div>
+      <div class="lbl">nav & tab · 500 · 13/18 · 0em</div>
+    </div>
+    <div class="item">
+      <div style="font-size:11px;line-height:14px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#6b6b6b">WORKSPACE</div>
+      <div class="lbl">rail label · 500 · 11/14 · +0.06em</div>
+    </div>
+  </div>
+</template>
+
+<template id="signature" data-name="Signature · dotted KPI card & hatched capacity bar" data-w="720">
+  <style>
+    :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
+    .grid { display: grid; grid-template-columns: 240px 1fr; gap: 16px; }
+    .kpi {
+      position: relative;
+      background:
+        radial-gradient(circle at 1px 1px, #e5e7eb 1px, transparent 0) right top / 8px 8px no-repeat,
+        var(--taste-ground);
+      border: 1px solid var(--taste-line);
+      border-radius: var(--taste-radius-lg);
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+      overflow: hidden;
+    }
+    .kpi::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 92% 18%, rgba(255,255,255,0) 0%, #ffffff 68%);
+      pointer-events: none;
+    }
+    .kpi > * { position: relative; }
+    .top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--taste-ink-soft); }
+    .num { font-size: 36px; line-height: 40px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .delta { font-size: 12px; color: var(--taste-ink-soft); display: flex; align-items: center; gap: 6px; }
+    .badge { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 99px; background: var(--taste-green-bg); color: var(--taste-green); font-size: 11px; font-weight: 600; }
+    .cap {
+      background: var(--taste-ground);
+      border: 1px solid var(--taste-line);
+      border-radius: var(--taste-radius-lg);
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+    }
+    .cap-head { display: flex; justify-content: space-between; align-items: flex-start; }
+    .cap-title { font-size: 14px; font-weight: 600; }
+    .cap-sub { font-size: 12px; color: var(--taste-ink-soft); margin-top: 2px; }
+    .chip { font-size: 12px; font-weight: 500; border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 5px 10px; background: #fff; }
+    .cap-num { font-size: 34px; line-height: 38px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .cap-num span { font-size: 13px; font-weight: 400; color: var(--taste-ink-soft); letter-spacing: 0; margin-left: 6px; }
+    .legend { display: flex; justify-content: space-between; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .legend b { font-weight: 600; }
+    .legend span { color: var(--taste-ink-muted); margin-left: 4px; }
+    .track {
+      display: flex;
+      gap: 4px;
+      height: 16px;
+      padding: 3px;
+      border-radius: 99px;
+      background: repeating-linear-gradient(-45deg, #f3f4f6, #f3f4f6 4px, #e5e7eb 4px, #e5e7eb 6px);
+    }
+    .bar { height: 100%; border-radius: 99px; }
+  </style>
+  <div class="grid">
+    <div class="kpi">
+      <div class="top">
+        <span>Tasks created</span>
+        <svg width="16" height="18" viewBox="0 0 16 18" fill="none"><path d="M2 1h8l4 4v12H2V1z" fill="#2563eb"/></svg>
+      </div>
+      <div class="num">15</div>
+      <div class="delta"><span class="badge">+</span><span style="color:#16a34a;font-weight:500">+3</span> this week</div>
+    </div>
+    <div class="cap">
+      <div class="cap-head">
+        <div>
+          <div class="cap-title">Cycle capacity</div>
+          <div class="cap-sub">Sprint 14 · 6 days left</div>
+        </div>
+        <div class="chip">This cycle</div>
+      </div>
+      <div class="cap-num">240h<span>Team capacity</span></div>
+      <div class="legend">
+        <div><b>50%</b><span>120h</span></div>
+        <div><b>30%</b><span>72h</span></div>
+        <div><b>20%</b><span>48h</span></div>
+      </div>
+      <div class="track">
+        <div class="bar" style="flex:50;background:#2563eb"></div>
+        <div class="bar" style="flex:30;background:#f97316"></div>
+        <div class="bar" style="flex:20;background:transparent"></div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<template id="button" data-name="Button · outline action, hover and press" data-w="360">
+  <style>
+    :host { display: flex; gap: 12px; align-items: center; justify-content: center; padding: 28px; background: var(--taste-ground); border-radius: var(--taste-radius-lg); outline: 1px solid var(--taste-line); font-family: var(--taste-sans); }
+    button {
+      font: 500 13px/18px var(--taste-sans);
+      color: var(--taste-ink);
+      background: #fff;
+      border: 1px solid var(--taste-line);
+      border-radius: var(--taste-radius);
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: background 140ms var(--taste-ease), border-color 140ms var(--taste-ease), transform 120ms var(--taste-ease);
+    }
+    button:hover { background: var(--taste-surface); border-color: #d4d4d4; }
+    button:active { transform: scale(0.97); }
+    button:focus-visible { outline: 2px solid var(--taste-blue); outline-offset: 2px; }
+    .primary { background: var(--taste-ink); color: #fff; border-color: var(--taste-ink); }
+    .primary:hover { background: #2e2e2e; border-color: #2e2e2e; }
+  </style>
+  <button type="button">+ New work item</button>
+  <button type="button" class="primary">Clock-in</button>
+</template>
+
+<template id="nav-rows" data-name="Nav rows · sidebar pill with counter" data-w="300">
+  <style>
+    :host { display: block; background: var(--taste-ground); border-radius: var(--taste-radius-lg); outline: 1px solid var(--taste-line); padding: 14px; font-family: var(--taste-sans); }
+    .item {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: var(--taste-radius);
+      border: 0;
+      background: transparent;
+      color: var(--taste-ink-soft);
+      font: 500 13px/18px var(--taste-sans);
+      cursor: pointer;
+      transition: background 140ms var(--taste-ease), color 140ms var(--taste-ease);
+    }
+    .item:hover { background: var(--taste-surface); color: var(--taste-ink); }
+    .item.active { background: var(--taste-surface); color: var(--taste-ink); font-weight: 600; }
+    .item:focus-visible { outline: 2px solid var(--taste-blue); outline-offset: 1px; }
+    .cnt { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--taste-ink-muted); }
+    .item.active .cnt { color: var(--taste-ink); }
+  </style>
+  <button type="button" class="item"><span>Home</span></button>
+  <button type="button" class="item"><span>Drafts</span><span class="cnt">3</span></button>
+  <button type="button" class="item active"><span>Your work</span><span class="cnt">12</span></button>
+  <button type="button" class="item"><span>Reports</span><span class="cnt">3</span></button>
+</template>
+
+<template id="tabs" data-name="Tabs · underline bar" data-w="440">
+  <style>
+    :host { display: block; background: var(--taste-ground); border-radius: var(--taste-radius-lg); outline: 1px solid var(--taste-line); padding: 18px 20px 0; font-family: var(--taste-sans); }
+    .bar { display: flex; gap: 22px; border-bottom: 1px solid var(--taste-line); }
+    button {
+      border: 0;
+      background: transparent;
+      padding: 0 2px 12px;
+      font: 500 13px/18px var(--taste-sans);
+      color: var(--taste-ink-soft);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      cursor: pointer;
+      transition: color 140ms var(--taste-ease), border-color 140ms var(--taste-ease);
+    }
+    button:hover { color: var(--taste-ink); }
+    button.active { color: var(--taste-ink); border-bottom-color: var(--taste-ink); }
+    button:focus-visible { outline: 2px solid var(--taste-blue); outline-offset: 2px; border-radius: 4px; }
+  </style>
+  <div class="bar" role="tablist">
+    <button type="button" class="active" role="tab">Summary</button>
+    <button type="button" role="tab">Projects</button>
+    <button type="button" role="tab">Schedule</button>
+    <button type="button" role="tab">Reports</button>
+  </div>
+</template>
+
+<template id="workload-row" data-name="Workload card · ring counter & initials" data-w="340">
+  <style>
+    :host { display: block; font-family: var(--taste-sans); }
+    .card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--taste-ground);
+      border: 1px solid var(--taste-line);
+      border-radius: var(--taste-radius-lg);
+    }
+    .left { display: flex; align-items: center; gap: 12px; }
+    .ring { width: 32px; height: 32px; border-radius: 99px; display: grid; place-items: center; font: 600 13px/1 var(--taste-sans); color: var(--taste-ink); border: 2.5px solid #f5f5f5; border-top-color: var(--taste-orange); font-variant-numeric: tabular-nums; }
+    .title { font-size: 13px; font-weight: 500; color: var(--taste-ink); }
+    .sub { font-size: 12px; color: var(--taste-ink-muted); margin-top: 2px; }
+    .avatars { display: flex; }
+    .av { width: 24px; height: 24px; border-radius: 99px; display: grid; place-items: center; font: 600 11px/1 var(--taste-sans); border: 2px solid #fff; margin-left: -6px; }
+    .av:first-child { margin-left: 0; }
+  </style>
+  <div class="card">
+    <div class="left">
+      <div class="ring">2</div>
+      <div>
+        <div class="title">In progress</div>
+        <div class="sub">Due 19 Dec</div>
+      </div>
+    </div>
+    <div class="avatars">
+      <div class="av" style="background:#dcfce7;color:#166534">R</div>
+      <div class="av" style="background:#ede9fe;color:#5b21b6">B</div>
+    </div>
+  </div>
+</template>
+
+<template id="application" data-name="Application · Mini ERP active shift card" data-w="520">
+  <style>
+    :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
+    .card {
+      background:
+        radial-gradient(circle at 1px 1px, #e5e7eb 1px, transparent 0) right top / 8px 8px no-repeat,
+        var(--taste-ground);
+      border: 1px solid var(--taste-line);
+      border-radius: var(--taste-radius-lg);
+      padding: 20px;
+      display: grid;
+      gap: 16px;
+    }
+    .head { display: flex; justify-content: space-between; align-items: center; }
+    .proj { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+    .sub { font-size: 12px; color: var(--taste-ink-soft); margin-top: 2px; }
+    .status { font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 99px; background: var(--taste-green-bg); color: var(--taste-green); }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; border-top: 1px solid var(--taste-line); padding-top: 14px; }
+    .lbl { font-size: 11px; color: var(--taste-ink-soft); }
+    .val { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .track {
+      height: 12px;
+      padding: 2px;
+      border-radius: 99px;
+      background: repeating-linear-gradient(-45deg, #f3f4f6, #f3f4f6 4px, #e5e7eb 4px, #e5e7eb 6px);
+    }
+    .fill { height: 100%; width: 34%; border-radius: 99px; background: var(--taste-blue); }
+    .foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--taste-ink-soft); }
+    button {
+      font: 500 13px/18px var(--taste-sans);
+      background: var(--taste-ink);
+      color: #fff;
+      border: 1px solid var(--taste-ink);
+      border-radius: var(--taste-radius);
+      padding: 7px 14px;
+      cursor: pointer;
+      transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease);
+    }
+    button:hover { background: #2e2e2e; }
+    button:active { transform: scale(0.97); }
+    button:focus-visible { outline: 2px solid var(--taste-blue); outline-offset: 2px; }
+  </style>
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="proj">ERP-01 · Internal ERP Core Engine</div>
+        <div class="sub">Rp 250.000/jam · Budget 6,8j / 20j</div>
+      </div>
+      <span class="status">Active shift</span>
+    </div>
+    <div class="metrics">
+      <div><div class="lbl">Durasi</div><div class="val">00:24:18</div></div>
+      <div><div class="lbl">Pendapatan</div><div class="val">Rp 101.250</div></div>
+      <div><div class="lbl">Bonus ketikan</div><div class="val">Rp 10.000</div></div>
+    </div>
+    <div class="track"><div class="fill"></div></div>
+    <div class="foot">
+      <span>1.140 ketikan · 62 klik · 3 file</span>
+      <button type="button">Clock-out</button>
+    </div>
+  </div>
+</template>
+
+<script>
+  taste.setup('tabs', (root) => {
+    const btns = Array.from(root.querySelectorAll('button'));
+    const onClick = (e) => {
+      btns.forEach((b) => b.classList.remove('active'));
+      e.currentTarget.classList.add('active');
+    };
+    btns.forEach((b) => b.addEventListener('click', onClick));
+    return () => btns.forEach((b) => b.removeEventListener('click', onClick));
+  });
+</script>
+</body>
+</html>
