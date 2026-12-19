@@ -55,8 +55,8 @@ function PortalShell({ user, onLogout }) {
           onNewTask={handleHeaderNewTask}
         />
 
-        <main className="min-w-0 flex-1 px-5 py-5 md:px-6 md:py-6">
-          <div className="w-full">
+        <main className="min-w-0 flex-1 px-5 py-5 md:px-8 md:py-6">
+          <div className="mx-auto w-full max-w-[1160px]">
             {tab === 'timer' && <TimerPage searchQuery={searchQuery} />}
             {tab === 'projects' && (
               <ProjectsPage searchQuery={searchQuery} onOpenProject={openProjectDetail} />

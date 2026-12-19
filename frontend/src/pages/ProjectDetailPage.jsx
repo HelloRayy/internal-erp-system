@@ -300,7 +300,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
   }
 
   return (
-    <article className="space-y-8 pb-12">
+    <article className="mx-auto max-w-[860px] space-y-8 pb-12">
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
