@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createProject, deleteProject, listProjects, updateProject } from './api'
+import { createProject, deleteProject, listProjects, updateProject } from '../api'
 
 const EMPTY_FORM = {
   code: '',

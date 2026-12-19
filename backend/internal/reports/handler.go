@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+
+	"internal-erp/backend/internal/httpx"
 	"strconv"
 	"strings"
 	"time"
@@ -58,7 +60,7 @@ func (h *Handler) DashboardSummary(w http.ResponseWriter, r *http.Request) {
 	case "all":
 		sinceExpr = ""
 	default:
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "range harus today, 7d, 30d, atau all"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "range harus today, 7d, 30d, atau all"})
 		return
 	}
 
@@ -179,7 +181,7 @@ func (h *Handler) DashboardSummary(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"range":                rangeKey,
 		"total_earnings":       totalEarnings,
 		"total_bonuses":        totalBonuses,
@@ -219,7 +221,7 @@ type BonusRow struct {
 func (h *Handler) ProjectReport(w http.ResponseWriter, r *http.Request) {
 	projectID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || projectID <= 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id project tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "id project tidak valid"})
 		return
 	}
 
@@ -238,10 +240,10 @@ func (h *Handler) ProjectReport(w http.ResponseWriter, r *http.Request) {
 	).Scan(&proj.ID, &proj.Code, &proj.Name, &proj.Currency, &proj.HourlyRate, &proj.Status)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "project tidak ditemukan"})
+			httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "project tidak ditemukan"})
 			return
 		}
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat project"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat project"})
 		return
 	}
 
@@ -269,7 +271,7 @@ func (h *Handler) ProjectReport(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := h.db.QueryContext(r.Context(), query, args...)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat riwayat sesi"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat riwayat sesi"})
 		return
 	}
 	defer func() { _ = rows.Close() }()
@@ -328,7 +330,7 @@ func (h *Handler) ProjectReport(w http.ResponseWriter, r *http.Request) {
 		employeeName = user.Name
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"employee_name":        employeeName,
 		"project":              proj,
 		"from":                 from,
@@ -352,20 +354,20 @@ type bonusRequest struct {
 func (h *Handler) CreateBonus(w http.ResponseWriter, r *http.Request) {
 	projectID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || projectID <= 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id project tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "id project tidak valid"})
 		return
 	}
 
 	var req bonusRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
 		return
 	}
 	req.Title = strings.TrimSpace(req.Title)
 	req.Currency = strings.ToUpper(strings.TrimSpace(req.Currency))
 	req.Note = strings.TrimSpace(req.Note)
 	if req.Title == "" || req.Amount <= 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "judul bonus wajib diisi dan nominal harus > 0"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "judul bonus wajib diisi dan nominal harus > 0"})
 		return
 	}
 	if req.Currency == "" {
@@ -378,18 +380,18 @@ func (h *Handler) CreateBonus(w http.ResponseWriter, r *http.Request) {
 		projectID, req.Title, req.Amount, req.Currency, req.Note,
 	)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "gagal menambahkan bonus milestone"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "gagal menambahkan bonus milestone"})
 		return
 	}
 	id, _ := res.LastInsertId()
-	writeJSON(w, http.StatusCreated, map[string]any{"id": id, "status": "created"})
+	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"id": id, "status": "created"})
 }
 
 func (h *Handler) DeleteBonus(w http.ResponseWriter, r *http.Request) {
 	projectID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	bonusID, err2 := strconv.ParseInt(r.PathValue("bonusId"), 10, 64)
 	if err != nil || err2 != nil || projectID <= 0 || bonusID <= 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "id tidak valid"})
 		return
 	}
 
@@ -399,18 +401,12 @@ func (h *Handler) DeleteBonus(w http.ResponseWriter, r *http.Request) {
 		bonusID, projectID,
 	)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal menghapus bonus"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal menghapus bonus"})
 		return
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "bonus tidak ditemukan"})
+		httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "bonus tidak ditemukan"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
-}
-
-func writeJSON(w http.ResponseWriter, status int, payload any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(payload)
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
 }

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+
+	"internal-erp/backend/internal/httpx"
 	"strings"
 	"time"
 
@@ -51,24 +53,24 @@ func NewHandler(db *sql.DB, tracker *TrackerManager) *Handler {
 func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
 	user, ok := auth.UserFromContext(r.Context())
 	if !ok {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		httpx.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
 	}
 
 	s, err := h.getActiveSession(r, user.ID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			writeJSON(w, http.StatusOK, map[string]any{
+			httpx.WriteJSON(w, http.StatusOK, map[string]any{
 				"active":  false,
 				"session": nil,
 			})
 			return
 		}
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat sesi aktif"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat sesi aktif"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"active":  true,
 		"session": s,
 	})
@@ -83,22 +85,22 @@ type clockInRequest struct {
 func (h *Handler) ClockIn(w http.ResponseWriter, r *http.Request) {
 	user, ok := auth.UserFromContext(r.Context())
 	if !ok {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		httpx.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
 	}
 
 	if _, err := h.getActiveSession(r, user.ID); err == nil {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "masih ada sesi aktif, clock-out dulu"})
+		httpx.WriteJSON(w, http.StatusConflict, map[string]string{"error": "masih ada sesi aktif, clock-out dulu"})
 		return
 	}
 
 	var req clockInRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
 		return
 	}
 	if req.ProjectID <= 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "project_id wajib diisi"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "project_id wajib diisi"})
 		return
 	}
 
@@ -111,10 +113,10 @@ func (h *Handler) ClockIn(w http.ResponseWriter, r *http.Request) {
 	).Scan(&hourlyRate, &repoPath)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "project tidak ditemukan"})
+			httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "project tidak ditemukan"})
 			return
 		}
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat project"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat project"})
 		return
 	}
 
@@ -148,7 +150,7 @@ func (h *Handler) ClockIn(w http.ResponseWriter, r *http.Request) {
 		user.ID, req.ProjectID, scheduleVal, hourlyRate, now, now,
 	)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memulai sesi kerja"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memulai sesi kerja"})
 		return
 	}
 
@@ -157,11 +159,11 @@ func (h *Handler) ClockIn(w http.ResponseWriter, r *http.Request) {
 
 	s, err := h.getActiveSession(r, user.ID)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat sesi baru"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat sesi baru"})
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, map[string]any{
+	httpx.WriteJSON(w, http.StatusCreated, map[string]any{
 		"active":  true,
 		"session": s,
 	})
@@ -175,23 +177,23 @@ type clockOutRequest struct {
 func (h *Handler) ClockOut(w http.ResponseWriter, r *http.Request) {
 	user, ok := auth.UserFromContext(r.Context())
 	if !ok {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		httpx.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
 	}
 
 	var req clockOutRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err.Error() != "EOF" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
 		return
 	}
 
 	active, err := h.getActiveSession(r, user.ID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "tidak ada sesi aktif"})
+			httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "tidak ada sesi aktif"})
 			return
 		}
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat sesi aktif"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat sesi aktif"})
 		return
 	}
 
@@ -212,7 +214,7 @@ func (h *Handler) ClockOut(w http.ResponseWriter, r *http.Request) {
 		 WHERE id = ?`,
 		now, activeSeconds, earned, closingNote, active.ID,
 	); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal menutup sesi"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal menutup sesi"})
 		return
 	}
 
@@ -231,7 +233,7 @@ func (h *Handler) ClockOut(w http.ResponseWriter, r *http.Request) {
 	active.EarnedAmount = earned
 	active.ClosingNote = closingNote
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"active":  false,
 		"session": active,
 	})
@@ -248,23 +250,23 @@ type heartbeatRequest struct {
 func (h *Handler) Heartbeat(w http.ResponseWriter, r *http.Request) {
 	user, ok := auth.UserFromContext(r.Context())
 	if !ok {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		httpx.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 		return
 	}
 
 	active, err := h.getActiveSession(r, user.ID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "tidak ada sesi aktif"})
+			httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "tidak ada sesi aktif"})
 			return
 		}
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat sesi aktif"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat sesi aktif"})
 		return
 	}
 
 	var req heartbeatRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && err.Error() != "EOF" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
 		return
 	}
 
@@ -276,11 +278,11 @@ func (h *Handler) Heartbeat(w http.ResponseWriter, r *http.Request) {
 		max(0, req.GitCommitsCount),
 		req.Summary,
 	); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal mencatat aktivitas"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal mencatat aktivitas"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{"status": "recorded", "session_id": active.ID})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"status": "recorded", "session_id": active.ID})
 }
 
 func (h *Handler) getActiveSession(r *http.Request, userID int64) (*ActiveSession, error) {
@@ -358,10 +360,4 @@ func (h *Handler) getActiveSession(r *http.Request, userID int64) (*ActiveSessio
 	s.GitCommitsCount += pCommits
 
 	return &s, nil
-}
-
-func writeJSON(w http.ResponseWriter, status int, payload any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(payload)
 }

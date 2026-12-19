@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+
+	"internal-erp/backend/internal/httpx"
 	"strings"
 	"time"
 
@@ -42,20 +44,20 @@ func NewHandler(db *sql.DB, secret []byte, apiToken ...[]byte) *Handler {
 func (h *Handler) Status(w http.ResponseWriter, r *http.Request) {
 	hasUser, err := h.hasAnyUser(r.Context())
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memeriksa status akun"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memeriksa status akun"})
 		return
 	}
 
 	user, ok := h.userFromRequest(r)
 	if !ok {
-		writeJSON(w, http.StatusOK, map[string]any{
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{
 			"has_user":      hasUser,
 			"authenticated": false,
 		})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"has_user":      hasUser,
 		"authenticated": true,
 		"user":          user,
@@ -71,30 +73,30 @@ type setupRequest struct {
 func (h *Handler) Setup(w http.ResponseWriter, r *http.Request) {
 	hasUser, err := h.hasAnyUser(r.Context())
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memeriksa akun"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memeriksa akun"})
 		return
 	}
 	if hasUser {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "akun awal sudah terdaftar"})
+		httpx.WriteJSON(w, http.StatusConflict, map[string]string{"error": "akun awal sudah terdaftar"})
 		return
 	}
 
 	var req setupRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
 		return
 	}
 
 	req.Name = strings.TrimSpace(req.Name)
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
 	if req.Name == "" || req.Email == "" || len(req.Password) < 6 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "nama, email wajib diisi dan password minimal 6 karakter"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "nama, email wajib diisi dan password minimal 6 karakter"})
 		return
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memproses password"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memproses password"})
 		return
 	}
 
@@ -106,23 +108,23 @@ func (h *Handler) Setup(w http.ResponseWriter, r *http.Request) {
 		string(hash),
 	)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "email sudah dipakai atau data tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "email sudah dipakai atau data tidak valid"})
 		return
 	}
 
 	id, _ := res.LastInsertId()
 	user, err := h.getUserByID(r.Context(), id)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat data akun"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat data akun"})
 		return
 	}
 
 	if err := h.setSessionCookie(w, user); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membuat sesi login"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membuat sesi login"})
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, map[string]any{"user": user})
+	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"user": user})
 }
 
 type loginRequest struct {
@@ -133,13 +135,13 @@ type loginRequest struct {
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
 		return
 	}
 
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	if email == "" || req.Password == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "email dan password wajib diisi"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "email dan password wajib diisi"})
 		return
 	}
 
@@ -152,24 +154,24 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	).Scan(&user.ID, &user.Name, &user.Email, &user.Role, &passwordHash, &user.CreatedAt)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "email atau password salah"})
+			httpx.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "email atau password salah"})
 			return
 		}
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memeriksa login"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memeriksa login"})
 		return
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(req.Password)); err != nil {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "email atau password salah"})
+		httpx.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "email atau password salah"})
 		return
 	}
 
 	if err := h.setSessionCookie(w, &user); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membuat sesi login"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membuat sesi login"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{"user": user})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"user": user})
 }
 
 func (h *Handler) Logout(w http.ResponseWriter, _ *http.Request) {
@@ -181,16 +183,16 @@ func (h *Handler) Logout(w http.ResponseWriter, _ *http.Request) {
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
 	})
-	writeJSON(w, http.StatusOK, map[string]string{"status": "logged_out"})
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "logged_out"})
 }
 
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	user, ok := UserFromContext(r.Context())
 	if !ok {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "belum login"})
+		httpx.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "belum login"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"user": user})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"user": user})
 }
 
 func (h *Handler) RequireAuth(next http.Handler) http.Handler {
@@ -200,7 +202,7 @@ func (h *Handler) RequireAuth(next http.Handler) http.Handler {
 			user, ok = h.userFromAPIToken(r)
 		}
 		if !ok {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+			httpx.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 			return
 		}
 		ctx := context.WithValue(r.Context(), userContextKey, user)
@@ -294,10 +296,4 @@ func (h *Handler) getUserByID(ctx context.Context, id int64) (*User, error) {
 		return nil, err
 	}
 	return &user, nil
-}
-
-func writeJSON(w http.ResponseWriter, status int, payload any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(payload)
 }

@@ -4,7 +4,7 @@ import {
   deleteProjectBonus,
   getProjectReport,
   listProjects,
-} from './api'
+} from '../api'
 
 function formatMoney(amount, currency = 'IDR') {
   if (currency === 'USD') {

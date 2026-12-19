@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+
+	"internal-erp/backend/internal/httpx"
 	"strconv"
 	"strings"
 	"time"
@@ -53,7 +55,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		date,
 	)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat jadwal"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat jadwal"})
 		return
 	}
 	defer func() { _ = rows.Close() }()
@@ -66,13 +68,13 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 			&s.HourlyRate, &s.Currency, &s.Title, &s.StandupNote,
 			&s.ScheduledDate, &s.TargetMinutes, &s.Status, &s.CreatedAt, &s.UpdatedAt,
 		); err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membaca jadwal"})
+			httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membaca jadwal"})
 			return
 		}
 		items = append(items, s)
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"date":      date,
 		"schedules": items,
 	})
@@ -90,7 +92,7 @@ type createRequest struct {
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	var req createRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
 		return
 	}
 
@@ -100,7 +102,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	req.Status = strings.TrimSpace(req.Status)
 
 	if req.ProjectID <= 0 || req.Title == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "project dan judul task wajib diisi"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "project dan judul task wajib diisi"})
 		return
 	}
 	if req.ScheduledDate == "" {
@@ -113,7 +115,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		req.Status = "planned"
 	}
 	if !isValidStatus(req.Status) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "status jadwal tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "status jadwal tidak valid"})
 		return
 	}
 
@@ -124,18 +126,18 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		req.ProjectID, req.Title, req.StandupNote, req.ScheduledDate, req.TargetMinutes, req.Status,
 	)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "gagal membuat jadwal (pastikan project ada)"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "gagal membuat jadwal (pastikan project ada)"})
 		return
 	}
 
 	id, _ := res.LastInsertId()
 	s, err := h.getByID(r, id)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat jadwal baru"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat jadwal baru"})
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, map[string]any{"schedule": s})
+	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"schedule": s})
 }
 
 type patchRequest struct {
@@ -150,23 +152,23 @@ type patchRequest struct {
 func (h *Handler) Patch(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id jadwal tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "id jadwal tidak valid"})
 		return
 	}
 
 	existing, err := h.getByID(r, id)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "jadwal tidak ditemukan"})
+			httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "jadwal tidak ditemukan"})
 			return
 		}
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat jadwal"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat jadwal"})
 		return
 	}
 
 	var req patchRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
 		return
 	}
 
@@ -178,7 +180,7 @@ func (h *Handler) Patch(w http.ResponseWriter, r *http.Request) {
 	if req.Title != nil {
 		title = strings.TrimSpace(*req.Title)
 		if title == "" {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "judul task tidak boleh kosong"})
+			httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "judul task tidak boleh kosong"})
 			return
 		}
 	}
@@ -193,7 +195,7 @@ func (h *Handler) Patch(w http.ResponseWriter, r *http.Request) {
 	targetMinutes := existing.TargetMinutes
 	if req.TargetMinutes != nil {
 		if *req.TargetMinutes <= 0 {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "target durasi harus lebih dari 0 menit"})
+			httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "target durasi harus lebih dari 0 menit"})
 			return
 		}
 		targetMinutes = *req.TargetMinutes
@@ -202,7 +204,7 @@ func (h *Handler) Patch(w http.ResponseWriter, r *http.Request) {
 	if req.Status != nil {
 		status = strings.TrimSpace(*req.Status)
 		if !isValidStatus(status) {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "status jadwal tidak valid"})
+			httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "status jadwal tidak valid"})
 			return
 		}
 	}
@@ -214,38 +216,38 @@ func (h *Handler) Patch(w http.ResponseWriter, r *http.Request) {
 		 WHERE id = ?`,
 		projectID, title, standupNote, scheduledDate, targetMinutes, status, id,
 	); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "gagal memperbarui jadwal"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "gagal memperbarui jadwal"})
 		return
 	}
 
 	updated, err := h.getByID(r, id)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat jadwal terbaru"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat jadwal terbaru"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{"schedule": updated})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"schedule": updated})
 }
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id jadwal tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "id jadwal tidak valid"})
 		return
 	}
 
 	res, err := h.db.ExecContext(r.Context(), `DELETE FROM schedules WHERE id = ?`, id)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal menghapus jadwal"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal menghapus jadwal"})
 		return
 	}
 	affected, _ := res.RowsAffected()
 	if affected == 0 {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "jadwal tidak ditemukan"})
+		httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "jadwal tidak ditemukan"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
 }
 
 func (h *Handler) getByID(r *http.Request, id int64) (*Schedule, error) {
@@ -276,10 +278,4 @@ func parseID(r *http.Request) (int64, error) {
 
 func isValidStatus(status string) bool {
 	return status == "planned" || status == "in_progress" || status == "done" || status == "skipped"
-}
-
-func writeJSON(w http.ResponseWriter, status int, payload any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(payload)
 }

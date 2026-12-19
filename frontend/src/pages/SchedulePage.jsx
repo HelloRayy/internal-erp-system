@@ -6,7 +6,7 @@ import {
   listProjects,
   listSchedules,
   patchSchedule,
-} from './api'
+} from '../api'
 
 function todayISO() {
   const now = new Date()

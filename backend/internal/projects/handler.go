@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+
+	"internal-erp/backend/internal/httpx"
 	"strconv"
 	"strings"
 	"time"
@@ -40,7 +42,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	var args []any
 	if statusFilter != "" {
 		if !isValidStatus(statusFilter) {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "status filter tidak valid"})
+			httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "status filter tidak valid"})
 			return
 		}
 		query += ` WHERE status = ?`
@@ -50,7 +52,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := h.db.QueryContext(r.Context(), query, args...)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat daftar project"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat daftar project"})
 		return
 	}
 	defer func() { _ = rows.Close() }()
@@ -63,33 +65,33 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 			&p.HourlyRate, &p.Currency, &p.Color, &p.Status,
 			&p.CreatedAt, &p.UpdatedAt,
 		); err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membaca data project"})
+			httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membaca data project"})
 			return
 		}
 		items = append(items, p)
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{"projects": items})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"projects": items})
 }
 
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id project tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "id project tidak valid"})
 		return
 	}
 
 	p, err := h.getByID(r, id)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "project tidak ditemukan"})
+			httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "project tidak ditemukan"})
 			return
 		}
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat project"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat project"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{"project": p})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"project": p})
 }
 
 type projectRequest struct {
@@ -106,7 +108,7 @@ type projectRequest struct {
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	var req projectRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
 		return
 	}
 
@@ -119,18 +121,18 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	req.Status = strings.TrimSpace(req.Status)
 
 	if req.Code == "" || req.Name == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "kode dan nama project wajib diisi"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "kode dan nama project wajib diisi"})
 		return
 	}
 	if req.HourlyRate < 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "tarif per jam tidak boleh negatif"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "tarif per jam tidak boleh negatif"})
 		return
 	}
 	if req.Currency == "" {
 		req.Currency = "IDR"
 	}
 	if req.Currency != "IDR" && req.Currency != "USD" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "currency harus IDR atau USD"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "currency harus IDR atau USD"})
 		return
 	}
 	if req.Color == "" {
@@ -140,7 +142,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		req.Status = "active"
 	}
 	if !isValidStatus(req.Status) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "status harus active, paused, atau archived"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "status harus active, paused, atau archived"})
 		return
 	}
 
@@ -152,33 +154,33 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "unique") {
-			writeJSON(w, http.StatusConflict, map[string]string{"error": "kode project sudah dipakai"})
+			httpx.WriteJSON(w, http.StatusConflict, map[string]string{"error": "kode project sudah dipakai"})
 			return
 		}
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membuat project"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membuat project"})
 		return
 	}
 
 	id, _ := res.LastInsertId()
 	p, err := h.getByID(r, id)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat project baru"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat project baru"})
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, map[string]any{"project": p})
+	httpx.WriteJSON(w, http.StatusCreated, map[string]any{"project": p})
 }
 
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id project tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "id project tidak valid"})
 		return
 	}
 
 	var req projectRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "format request tidak valid"})
 		return
 	}
 
@@ -191,18 +193,18 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	req.Status = strings.TrimSpace(req.Status)
 
 	if req.Code == "" || req.Name == "" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "kode dan nama project wajib diisi"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "kode dan nama project wajib diisi"})
 		return
 	}
 	if req.HourlyRate < 0 {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "tarif per jam tidak boleh negatif"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "tarif per jam tidak boleh negatif"})
 		return
 	}
 	if req.Currency == "" {
 		req.Currency = "IDR"
 	}
 	if req.Currency != "IDR" && req.Currency != "USD" {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "currency harus IDR atau USD"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "currency harus IDR atau USD"})
 		return
 	}
 	if req.Color == "" {
@@ -212,7 +214,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		req.Status = "active"
 	}
 	if !isValidStatus(req.Status) {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "status harus active, paused, atau archived"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "status harus active, paused, atau archived"})
 		return
 	}
 
@@ -225,46 +227,46 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "unique") {
-			writeJSON(w, http.StatusConflict, map[string]string{"error": "kode project sudah dipakai"})
+			httpx.WriteJSON(w, http.StatusConflict, map[string]string{"error": "kode project sudah dipakai"})
 			return
 		}
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memperbarui project"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memperbarui project"})
 		return
 	}
 	affected, _ := res.RowsAffected()
 	if affected == 0 {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "project tidak ditemukan"})
+		httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "project tidak ditemukan"})
 		return
 	}
 
 	p, err := h.getByID(r, id)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat project"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat project"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{"project": p})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"project": p})
 }
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id project tidak valid"})
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "id project tidak valid"})
 		return
 	}
 
 	res, err := h.db.ExecContext(r.Context(), `DELETE FROM projects WHERE id = ?`, id)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal menghapus project"})
+		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal menghapus project"})
 		return
 	}
 	affected, _ := res.RowsAffected()
 	if affected == 0 {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "project tidak ditemukan"})
+		httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "project tidak ditemukan"})
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
 }
 
 func (h *Handler) getByID(r *http.Request, id int64) (*Project, error) {
@@ -291,10 +293,4 @@ func parseID(r *http.Request) (int64, error) {
 
 func isValidStatus(status string) bool {
 	return status == "active" || status == "paused" || status == "archived"
-}
-
-func writeJSON(w http.ResponseWriter, status int, payload any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(payload)
 }
