@@ -118,7 +118,7 @@ Avoid:    gradients, heavy drop shadows, neon badges, nested cluttered forms
   </div>
 </template>
 
-<template id="active-shift" data-name="3. ActiveShiftCard · live timer & hatched bar" data-w="540">
+<template id="active-shift" data-name="3. ActiveShiftCard · compact live timer" data-w="340">
   <style>
     :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
     .card {
@@ -127,46 +127,38 @@ Avoid:    gradients, heavy drop shadows, neon badges, nested cluttered forms
         var(--taste-ground);
       border: 1px solid var(--taste-line);
       border-radius: var(--taste-radius-lg);
-      padding: 20px; display: grid; gap: 16px;
+      padding: 16px; display: grid; gap: 12px;
     }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-    .title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
-    .sub { font-size: 12px; color: var(--taste-ink-soft); margin-top: 2px; }
-    .badge { font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 99px; background: var(--taste-green-bg); color: var(--taste-green); }
-    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; border-top: 1px solid var(--taste-line); padding-top: 14px; }
-    .lbl { font-size: 11px; color: var(--taste-ink-soft); }
-    .num { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-top: 2px; }
-    .track { height: 12px; padding: 2px; border-radius: 99px; background: repeating-linear-gradient(-45deg, #f3f4f6, #f3f4f6 4px, #e5e7eb 4px, #e5e7eb 6px); }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .title { font-size: 13px; font-weight: 600; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 99px; background: var(--taste-green-bg); color: var(--taste-green); }
+    .dot { width: 6px; height: 6px; border-radius: 99px; background: var(--taste-green); }
+    .timer { font-size: 32px; line-height: 36px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .earn { font-size: 12px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+    .earn b { color: var(--taste-ink); font-weight: 600; }
+    .track { height: 8px; padding: 1.5px; border-radius: 99px; background: repeating-linear-gradient(-45deg, #f3f4f6, #f3f4f6 4px, #e5e7eb 4px, #e5e7eb 6px); }
     .fill { height: 100%; width: 34%; border-radius: 99px; background: var(--taste-blue); }
-    .foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--taste-ink-soft); }
     button {
-      font: 500 13px/18px var(--taste-sans); color: #fff; background: var(--taste-ink);
+      width: 100%; font: 500 13px/18px var(--taste-sans); color: #fff; background: var(--taste-ink);
       border: 1px solid var(--taste-ink); border-radius: var(--taste-radius);
-      padding: 7px 14px; cursor: pointer;
+      padding: 8px 12px; cursor: pointer;
       transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease);
     }
     button:hover { background: #2e2e2e; }
-    button:active { transform: scale(0.97); }
+    button:active { transform: scale(0.98); }
     button:focus-visible { outline: 2px solid var(--taste-blue); outline-offset: 2px; }
   </style>
   <div class="card">
     <div class="head">
-      <div>
-        <div class="title">ERP-01 · Internal ERP Core Engine</div>
-        <div class="sub">Rp 250.000/jam · Budget 6,8j / 20j</div>
-      </div>
-      <span class="badge">Active shift</span>
+      <div class="title">ERP-01 · Core Engine</div>
+      <span class="badge"><span class="dot"></span>Active</span>
     </div>
-    <div class="metrics">
-      <div><div class="lbl">Durasi</div><div class="num">00:42:10</div></div>
-      <div><div class="lbl">Pendapatan</div><div class="num">Rp 175.694</div></div>
-      <div><div class="lbl">Bonus ketikan</div><div class="num">Rp 10.000</div></div>
+    <div>
+      <div class="timer">00:42:10</div>
+      <div class="earn"><b>Rp 175.694</b> · +Rp 10rb bonus</div>
     </div>
     <div class="track"><div class="fill"></div></div>
-    <div class="foot">
-      <span>1.240 ketikan · 88 klik · 4 file</span>
-      <button type="button">Clock-out</button>
-    </div>
+    <button type="button">Clock-out</button>
   </div>
 </template>
 
