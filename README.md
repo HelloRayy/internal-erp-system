@@ -4,6 +4,13 @@ Portal kerja internal localhost (React + Vite + Go + SQLite).
 
 ## Menjalankan Lokal
 
+Cara cepat (satu perintah dari root):
+```bash
+./dev.sh
+```
+Backend (`http://localhost:8080`) dan frontend (`http://localhost:5173`) langsung jalan bareng. Tekan `Ctrl+C` untuk mematikan keduanya.
+
+Atau manual terpisah:
 1. Backend Go (`http://localhost:8080`):
    ```bash
    cd backend
