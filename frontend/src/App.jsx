@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getAuthStatus, login, logout, setupAccount } from './api'
+import { getAuthStatus, listProjects, listSchedules, login, logout, setupAccount } from './api'
 import ProjectsPage from './ProjectsPage'
 import SchedulePage from './SchedulePage'
 
@@ -167,6 +167,149 @@ function LoginForm({ onSuccess }) {
   )
 }
 
+function formatRate(amount, currency) {
+  if (currency === 'USD') {
+    return `$${Number(amount).toLocaleString('en-US')}/jam`
+  }
+  return `Rp ${Number(amount).toLocaleString('id-ID')}/jam`
+}
+
+function DashboardHome({ user, onNavigate }) {
+  const [projects, setProjects] = useState([])
+  const [schedules, setSchedules] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  async function load() {
+    setError('')
+    setLoading(true)
+    try {
+      const [prjData, schData] = await Promise.all([
+        listProjects('active'),
+        listSchedules(),
+      ])
+      setProjects(prjData.projects || [])
+      setSchedules(schData.schedules || [])
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    load()
+  }, [])
+
+  return (
+    <section className="space-y-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-lg font-semibold">Dashboard</h1>
+          <p className="mt-1 text-sm text-neutral-600">
+            Login aktif sebagai {user.email} ({user.role}).
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={load}
+          disabled={loading}
+          className="border border-neutral-300 px-3 py-1 text-sm disabled:opacity-50"
+        >
+          {loading ? 'Memuat...' : 'Refresh'}
+        </button>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-sm text-red-700">{error}</p>
+      )}
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Project Aktif ({projects.length})</h2>
+          <button
+            type="button"
+            onClick={() => onNavigate('projects')}
+            className="border border-neutral-300 px-2 py-1 text-xs"
+          >
+            Kelola Projects
+          </button>
+        </div>
+
+        {loading ? (
+          <p className="text-sm text-neutral-600">Memuat...</p>
+        ) : projects.length === 0 ? (
+          <p className="border border-neutral-300 p-4 text-sm text-neutral-600">
+            Belum ada project aktif.
+          </p>
+        ) : (
+          <ul className="divide-y divide-neutral-300 border border-neutral-300">
+            {projects.map((p) => (
+              <li key={p.id} className="space-y-1 p-4 text-sm">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="inline-block h-3 w-3 border border-neutral-300"
+                    style={{ backgroundColor: p.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="font-semibold">{p.code}</span>
+                  <span>{p.name}</span>
+                  <span className="text-xs text-neutral-600">
+                    ({formatRate(p.hourly_rate, p.currency)})
+                  </span>
+                </div>
+                {p.description && (
+                  <p className="text-neutral-700">{p.description}</p>
+                )}
+                {p.repo_path && (
+                  <p className="text-xs text-neutral-600">{p.repo_path}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Tugas Hari Ini ({schedules.length})</h2>
+          <button
+            type="button"
+            onClick={() => onNavigate('schedule')}
+            className="border border-neutral-300 px-2 py-1 text-xs"
+          >
+            Kelola Schedule
+          </button>
+        </div>
+
+        {loading ? (
+          <p className="text-sm text-neutral-600">Memuat...</p>
+        ) : schedules.length === 0 ? (
+          <p className="border border-neutral-300 p-4 text-sm text-neutral-600">
+            Belum ada tugas untuk hari ini.
+          </p>
+        ) : (
+          <ul className="divide-y divide-neutral-300 border border-neutral-300">
+            {schedules.map((s) => (
+              <li key={s.id} className="space-y-1 p-4 text-sm">
+                <div>
+                  <span className="font-semibold">{s.title}</span>{' '}
+                  <span className="text-neutral-600">
+                    ({s.project_code} - {s.target_minutes} menit) [{s.status}]
+                  </span>
+                </div>
+                {s.standup_note && (
+                  <p className="text-neutral-700">Brief/Standup: {s.standup_note}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}
+
 function PortalShell({ user, onLogout }) {
   const [loggingOut, setLoggingOut] = useState(false)
   const [tab, setTab] = useState('dashboard')
@@ -223,33 +366,7 @@ function PortalShell({ user, onLogout }) {
       <main className="mx-auto max-w-4xl px-6 py-8">
         {tab === 'projects' && <ProjectsPage />}
         {tab === 'schedule' && <SchedulePage />}
-        {tab === 'dashboard' && (
-          <section className="space-y-4">
-            <h1 className="text-lg font-semibold">Dashboard</h1>
-            <p className="text-sm text-neutral-600">
-              Login aktif sebagai {user.email} ({user.role}).
-            </p>
-            <div className="flex flex-wrap gap-2 text-sm">
-              <button
-                type="button"
-                onClick={() => setTab('projects')}
-                className="border border-neutral-300 px-3 py-2"
-              >
-                Buka Projects & Rate Registry
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('schedule')}
-                className="border border-neutral-300 px-3 py-2"
-              >
-                Buka Daily Schedule
-              </button>
-            </div>
-            <p className="text-xs text-neutral-600">
-              Active Shift & Tracking menyusul di Fase 3. Salary Dashboard & Reports menyusul di Fase 4.
-            </p>
-          </section>
-        )}
+        {tab === 'dashboard' && <DashboardHome user={user} onNavigate={setTab} />}
       </main>
     </div>
   )
