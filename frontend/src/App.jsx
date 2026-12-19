@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getAuthStatus, logout } from './api'
+import AppHeader from './components/AppHeader'
 import Sidebar from './components/Sidebar'
 import { LoginForm, SetupForm } from './pages/AuthPages'
 import DashboardPage from './pages/DashboardPage'
@@ -11,6 +12,7 @@ import TimerPage from './pages/TimerPage'
 function PortalShell({ user, onLogout }) {
   const [loggingOut, setLoggingOut] = useState(false)
   const [tab, setTab] = useState('dashboard')
+  const [searchQuery, setSearchQuery] = useState('')
 
   async function handleLogout() {
     setLoggingOut(true)
@@ -32,15 +34,24 @@ function PortalShell({ user, onLogout }) {
         loggingOut={loggingOut}
       />
 
-      <main className="min-w-0 flex-1 px-5 py-6 md:px-8 md:py-8">
-        <div className="mx-auto max-w-4xl">
-          {tab === 'timer' && <TimerPage />}
-          {tab === 'projects' && <ProjectsPage />}
-          {tab === 'schedule' && <SchedulePage onClockIn={() => setTab('timer')} />}
-          {tab === 'reports' && <ReportsPage />}
-          {tab === 'dashboard' && <DashboardPage user={user} onNavigate={setTab} />}
-        </div>
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AppHeader
+          tab={tab}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onNewTask={() => setTab('schedule')}
+        />
+
+        <main className="min-w-0 flex-1 px-5 py-6 md:px-8 md:py-8">
+          <div className="mx-auto max-w-4xl">
+            {tab === 'timer' && <TimerPage />}
+            {tab === 'projects' && <ProjectsPage />}
+            {tab === 'schedule' && <SchedulePage onClockIn={() => setTab('timer')} />}
+            {tab === 'reports' && <ReportsPage />}
+            {tab === 'dashboard' && <DashboardPage user={user} onNavigate={setTab} />}
+          </div>
+        </main>
+      </div>
     </div>
   )
 }
