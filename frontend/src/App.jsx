@@ -6,6 +6,7 @@ import DashboardPage from './pages/DashboardPage'
 import ProjectsPage from './pages/ProjectsPage'
 import ReportsPage from './pages/ReportsPage'
 import SchedulePage from './pages/SchedulePage'
+import TimerPage from './pages/TimerPage'
 
 function PortalShell({ user, onLogout }) {
   const [loggingOut, setLoggingOut] = useState(false)
@@ -33,8 +34,9 @@ function PortalShell({ user, onLogout }) {
 
       <main className="min-w-0 flex-1 px-5 py-6 md:px-8 md:py-8">
         <div className="mx-auto max-w-4xl">
+          {tab === 'timer' && <TimerPage />}
           {tab === 'projects' && <ProjectsPage />}
-          {tab === 'schedule' && <SchedulePage onClockIn={() => setTab('dashboard')} />}
+          {tab === 'schedule' && <SchedulePage onClockIn={() => setTab('timer')} />}
           {tab === 'reports' && <ReportsPage />}
           {tab === 'dashboard' && <DashboardPage user={user} onNavigate={setTab} />}
         </div>
