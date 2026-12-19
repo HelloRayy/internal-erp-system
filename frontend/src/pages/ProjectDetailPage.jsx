@@ -513,67 +513,88 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
         </section>
       )}
 
-      {/* Applied This Project footer */}
-      <footer
-        className={`relative overflow-hidden rounded-[12px] border p-5 transition-colors ${
-          isCurrentShift
-            ? 'border-[#bbf7d0] bg-[#f0fdf4]/70'
-            : 'taste-dotted border-[#bfdbfe] shadow-[0_2px_10px_rgba(37,99,235,0.05)]'
-        }`}
-      >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3.5">
-            <div
-              className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border ${
-                isCurrentShift
-                  ? 'border-[#bbf7d0] bg-[#dcfce7] text-[var(--taste-green)]'
-                  : 'border-[#bfdbfe] bg-[#eff6ff] text-[var(--taste-blue)]'
-              }`}
-            >
-              {isCurrentShift ? (
-                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[var(--taste-green)]" />
-              ) : (
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polygon points="6 3 20 12 6 21 6 3" />
-                </svg>
-              )}
-            </div>
-
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
-                  {applied || isCurrentShift ? 'Project sedang dikerjakan' : 'Siap kerjakan brief dari PM?'}
-                </p>
-                <span className="rounded-full border border-[var(--taste-line)] bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--taste-ink-soft)] tabular-nums">
-                  {formatRate(project.hourly_rate, project.currency)}
-                  {project.budget_hours ? ` · ${project.budget_hours}j` : ''}
-                </span>
-              </div>
-              <p className="mt-1 text-[12px] leading-[18px] text-[var(--taste-ink-soft)]">
-                {isCurrentShift
-                  ? 'Shift kamu lagi aktif di project ini. Pantau timer & aktivitas di halaman Timer.'
-                  : 'Terima brief ini untuk langsung Clock-in dan mulai hitung jam kerja serta aktivitas.'}
-              </p>
-            </div>
+      {/* Work Order Acceptance (Enterprise Footer) */}
+      <footer className="overflow-hidden rounded-[12px] border border-[#e2e8f0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-6 w-6 place-items-center rounded-[6px] border border-[#cbd5e1] bg-white text-[#334155]">
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </span>
+            <span className="text-[12px] font-semibold tracking-[0.02em] text-[#0f172a]">
+              Otorisasi Penugasan (Work Order · {project.code})
+            </span>
           </div>
+
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+              isCurrentShift
+                ? 'border-[#bbf7d0] bg-[#f0fdf4] text-[#15803d]'
+                : 'border-[#e2e8f0] bg-white text-[#475569]'
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                isCurrentShift ? 'animate-pulse bg-[#16a34a]' : 'bg-[#94a3b8]'
+              }`}
+            />
+            {isCurrentShift ? 'Aktif · Shift Berjalan' : 'Menunggu Persetujuan'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 divide-y divide-[#f1f5f9] border-b border-[#e2e8f0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          <div className="px-5 py-3.5">
+            <p className="text-[11px] font-medium text-[#64748b]">Tarif Kontrak (Snapshot)</p>
+            <p className="mt-1 text-[13px] font-semibold text-[#0f172a] tabular-nums">
+              {formatRate(project.hourly_rate, project.currency)}
+            </p>
+          </div>
+          <div className="px-5 py-3.5">
+            <p className="text-[11px] font-medium text-[#64748b]">Alokasi Budget</p>
+            <p className="mt-1 text-[13px] font-semibold text-[#0f172a] tabular-nums">
+              {project.budget_hours ? `${project.budget_hours} Jam` : 'Sesuai Realisasi'}
+            </p>
+          </div>
+          <div className="px-5 py-3.5">
+            <p className="text-[11px] font-medium text-[#64748b]">Audit & Pencatatan</p>
+            <p className="mt-1 text-[13px] font-semibold text-[#0f172a]">
+              Git & Aktivitas Lokal
+            </p>
+          </div>
+          <div className="px-5 py-3.5">
+            <p className="text-[11px] font-medium text-[#64748b]">Kebijakan Idle</p>
+            <p className="mt-1 text-[13px] font-semibold text-[#0f172a] tabular-nums">
+              Auto-pause 10 Menit
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 bg-[#fcfcfd] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-[540px] text-[12px] leading-[18px] text-[#475569]">
+            {isCurrentShift
+              ? 'Penugasan telah disetujui dan sesi kerja sedang tercatat sesuai tarif snapshot kontrak.'
+              : 'Dengan menerima penugasan ini, tarif snapshot terkunci untuk sesi berjalan dan log aktivitas dicatat otomatis sesuai standar operasional internal.'}
+          </p>
 
           {isCurrentShift ? (
             <button
               type="button"
               onClick={onOpenTimer}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#bbf7d0] bg-white px-4 py-2.5 text-[13px] font-medium text-[var(--taste-green)] shadow-xs transition-all hover:bg-[#dcfce7]/50 active:scale-[0.97]"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#bbf7d0] bg-[#f0fdf4] px-4 py-2 text-[12px] font-semibold text-[#15803d] transition-colors hover:bg-[#dcfce7] active:scale-[0.98]"
             >
-              <span>Buka Timer</span>
+              <span>Pantau Sesi di Timer</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M5 12h14" />
                 <path d="m12 5 7 7-7 7" />
@@ -584,14 +605,14 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
               type="button"
               disabled={busy || Boolean(activeSession)}
               onClick={handleApplyProject}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[var(--taste-blue)] px-4 py-2.5 text-[13px] font-medium text-white transition-all hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_10px_rgba(37,99,235,0.28)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[8px] bg-[var(--taste-blue)] px-4 py-2 text-[12px] font-semibold text-white transition-all hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.24)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <span>
                 {busy
-                  ? 'Memulai shift...'
+                  ? 'Mengaktifkan Penugasan...'
                   : activeSession
-                    ? 'Selesaikan shift aktif dulu'
-                    : 'Apply & Mulai Shift'}
+                    ? 'Selesaikan Shift Aktif Dulu'
+                    : 'Terima Penugasan & Mulai Shift'}
               </span>
               {!busy && !activeSession && (
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
