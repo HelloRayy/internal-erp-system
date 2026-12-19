@@ -1,0 +1,36 @@
+# Todos: Mini ERP & Simulasi Kerja Internal
+
+Sumber spesifikasi: [PRD-Mini-ERP-Internal.md](./PRD-Mini-ERP-Internal.md)
+
+## Fase 1 - Fondasi Repo & Autentikasi
+- [x] Inisialisasi repo (`backend/` Go, `frontend/` React Vite + Tailwind, `data/`, `.gitignore`)
+- [x] Setup koneksi SQLite (`./data/erp.db`) dan migrasi skema awal (`users`, `projects`, `schedules`, `work_sessions`, `activity_logs`, `milestone_bonuses`)
+- [x] Implementasi endpoint `GET /api/v1/auth/status`
+- [x] Implementasi endpoint `POST /api/v1/auth/setup` (buat akun tunggal pertama kali dengan hash `bcrypt`)
+- [x] Implementasi endpoint `POST /api/v1/auth/login` (verifikasi password + set `HttpOnly` cookie JWT)
+- [x] Implementasi endpoint `POST /api/v1/auth/logout` dan middleware auth (`401 Unauthorized` untuk endpoint terproteksi)
+- [x] Buat halaman Setup Akun Awal & Login di frontend (light mode barebones tanpa desain kustom) serta proteksi route
+
+## Fase 2 - Project & Daily Schedule (Core CRUD)
+- [ ] Backend CRUD Projects (`/api/v1/projects`): nama, kode, deskripsi, `repo_path`, `hourly_rate`, `currency`, warna, status
+- [ ] Frontend halaman **Projects** (tambah, edit, arsipkan project)
+- [ ] Backend CRUD Schedules (`/api/v1/schedules?date=YYYY-MM-DD`): judul task, project, `target_minutes`, `standup_note`, status (`planned`/`in_progress`/`done`/`skipped`)
+- [ ] Frontend panel **Today's Schedule** lengkap dengan input standup singkat dan tombol **Clock-in**
+
+## Fase 3 - Active Shift, Tracking Engine & Auto-Idle
+- [ ] Backend `GET /api/v1/sessions/active`, `POST /api/v1/sessions/clock-in`, `POST /api/v1/sessions/clock-out`
+- [ ] Simpan `hourly_rate_snapshot` saat sesi dimulai agar perubahan tarif tidak mengubah histori
+- [ ] Goroutine **File & Git Watcher** untuk memantau perubahan file dan commit Git pada `repo_path` project aktif
+- [ ] Pencatatan agregat per menit ke tabel `activity_logs` (tanpa teks mentah atau screenshot)
+- [ ] Aturan **10 menit auto-idle**: otomatis menutup sesi dengan `end_reason = auto_idle` tanpa menghitung durasi idle
+- [ ] Frontend **Live Session Panel** (timer berjalan, estimasi pendapatan real-time, tombol **Clock-out** + catatan hasil)
+
+## Fase 4 - Salary Dashboard & Project Earnings Report
+- [ ] Backend `GET /api/v1/dashboard/summary?range=7d|30d|all`
+- [ ] Backend `GET /api/v1/reports/projects/:id?from=...&to=...` dan `POST /api/v1/projects/:id/bonuses`
+- [ ] Frontend **Salary Dashboard**: total earnings, breakdown per project, status shift aktif, grafik aktivitas harian
+- [ ] Frontend **Project Earnings Report**: daftar sesi, bonus milestone manual, subtotal/total, export print-to-PDF atau CSV
+
+## Fase 5 - Peningkatan Opsional
+- [ ] Mini-daemon `/dev/input` (`evdev`) di Linux untuk mengirim agregat jumlah event ketikan ke `POST /api/v1/sessions/heartbeat`
+- [ ] Backup/restore satu file database `./data/erp.db`
