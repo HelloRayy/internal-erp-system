@@ -132,8 +132,8 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate }) {
   const doneCount = schedules.filter((s) => s.status === 'done').length
 
   return (
-    <section className="space-y-7">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)]">
             Overview
@@ -230,7 +230,7 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate }) {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="taste-dotted flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4">
           <div className="flex items-center justify-between text-[13px] text-[var(--taste-ink-soft)]">
             <span>Pendapatan + Bonus</span>
@@ -326,7 +326,7 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate }) {
             Tidak ada project aktif yang cocok.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {filteredProjects.map((p) => {
               const hasBudget = p.budget_hours > 0
               const used = Number(p.used_hours || 0)

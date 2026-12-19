@@ -23,7 +23,7 @@ export default function AppHeader({ tab, searchQuery, onSearchChange, onNewTask 
   }, [])
 
   return (
-    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-[var(--taste-line)] bg-[var(--taste-ground)] px-5 md:px-8">
+    <header className="sticky top-0 z-10 flex h-[52px] items-center justify-between gap-4 border-b border-[var(--taste-line)] bg-[var(--taste-ground)] px-5 md:px-6">
       <div className="flex items-center gap-2 text-[13px]">
         <span className="text-[var(--taste-ink-soft)]">Mini ERP</span>
         <span className="text-[var(--taste-ink-muted)]">/</span>

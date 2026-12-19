@@ -63,7 +63,7 @@ export default function Sidebar({ user, tab, onSelect, onLogout, loggingOut, cou
   const initial = (user?.name || 'U').trim().charAt(0).toUpperCase()
 
   return (
-    <aside className="flex w-full flex-col border-b border-[var(--taste-line)] bg-[var(--taste-ground)] md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-r md:border-b-0">
+    <aside className="flex w-full flex-col border-b border-[var(--taste-line)] bg-[var(--taste-ground)] md:sticky md:top-0 md:h-screen md:w-[220px] md:shrink-0 md:border-r md:border-b-0">
       <div className="flex items-center justify-between px-4 py-4">
         <div className="flex items-center gap-2.5">
           <div className="grid h-7 w-7 place-items-center rounded-[8px] bg-[var(--taste-blue)] text-white">
