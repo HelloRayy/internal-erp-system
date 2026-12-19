@@ -35,4 +35,4 @@ Sumber spesifikasi: [PRD-Mini-ERP-Internal.md](./PRD-Mini-ERP-Internal.md)
 - [x] Custom MCP server lokal (`backend/cmd/mcp` -> `backend/bin/internal-erp-mcp`) + API token lokal (`data/.api_token`) untuk assign project & jadwal dari agent `agy`
 - [x] Tambah tool MCP `erp_clock_in`, `erp_clock_out`, dan `erp_get_active_session`
 - [x] Penghitung agregat input keyboard dan klik mouse Linux (`evdev` di `/dev/input/event*`) terintegrasi langsung di backend Go (tanpa baca isi teks)
-- [ ] Backup/restore satu file database `./data/erp.db`
+- [x] Backup/restore satu file database `./data/erp.db` (`./backup.sh`)
