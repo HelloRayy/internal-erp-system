@@ -10,27 +10,21 @@ import {
   listProjects,
   patchProjectInvoice,
 } from '../api'
+import { formatMoney, formatShortDuration } from '../lib/format'
 
-function formatMoney(amount, currency = 'IDR') {
-  if (currency === 'USD') {
-    return `$${Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  }
-  return `Rp ${Math.round(Number(amount || 0)).toLocaleString('id-ID')}`
-}
-
-function formatDuration(totalSeconds) {
-  const sec = Math.max(0, Math.floor(totalSeconds || 0))
-  const h = Math.floor(sec / 3600)
-  const m = Math.floor((sec % 3600) / 60)
-  const s = sec % 60
-  return `${h}j ${m}m ${s}d`
-}
+const SUB_TABS = [
+  { id: 'sessions', label: 'Riwayat Sesi' },
+  { id: 'bonuses', label: 'Bonus Milestone' },
+  { id: 'expenses', label: 'Biaya / Expense' },
+  { id: 'invoices', label: 'Status Invoice' },
+]
 
 export default function ReportsPage() {
   const [projects, setProjects] = useState([])
   const [projectId, setProjectId] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
+  const [subTab, setSubTab] = useState('sessions')
   const [report, setReport] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -238,21 +232,23 @@ export default function ReportsPage() {
   const currency = report?.project?.currency || 'IDR'
 
   return (
-    <section className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold">Project Earnings Report</h1>
-          <p className="mt-1 text-sm text-neutral-600">
-            Rekap sesi kerja, bonus milestone, dan total pendapatan per project.
+          <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)]">
+            Project Reports
+          </h1>
+          <p className="mt-0.5 text-[12px] text-[var(--taste-ink-soft)]">
+            Rekap sesi kerja, bonus milestone, biaya, dan status invoice per project.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2 text-sm print:hidden">
+        <div className="flex gap-2 print:hidden">
           <button
             type="button"
             disabled={!report}
             onClick={handleExportCSV}
-            className="border border-neutral-300 px-3 py-1 disabled:opacity-50"
+            className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--taste-ink)] hover:bg-[var(--taste-surface)] disabled:opacity-40"
           >
             Export CSV
           </button>
@@ -260,28 +256,30 @@ export default function ReportsPage() {
             type="button"
             disabled={!report}
             onClick={() => window.print()}
-            className="border border-neutral-900 bg-neutral-900 px-3 py-1 text-white disabled:opacity-50"
+            className="rounded-[8px] bg-[var(--taste-ink)] px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-[#2e2e2e] disabled:opacity-40"
           >
             Print / PDF
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 border border-neutral-300 p-4 sm:grid-cols-3 print:hidden">
+      <div className="grid grid-cols-1 gap-3 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-3.5 sm:grid-cols-3 print:hidden">
         <div>
-          <label htmlFor="rep-project" className="block text-sm">Project</label>
+          <label htmlFor="rep-project" className="block text-[11px] font-medium text-[var(--taste-ink-muted)]">
+            Project
+          </label>
           <select
             id="rep-project"
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
-            className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1.5 text-[13px] outline-none focus:border-[var(--taste-blue)]"
           >
             {projects.length === 0 ? (
               <option value="">(Belum ada project)</option>
             ) : (
               projects.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.code} - {p.name}
+                  {p.code} · {p.name}
                 </option>
               ))
             )}
@@ -289,299 +287,328 @@ export default function ReportsPage() {
         </div>
 
         <div>
-          <label htmlFor="rep-from" className="block text-sm">Dari Tanggal</label>
+          <label htmlFor="rep-from" className="block text-[11px] font-medium text-[var(--taste-ink-muted)]">
+            Dari tanggal
+          </label>
           <input
             id="rep-from"
             type="date"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1.5 text-[13px] outline-none focus:border-[var(--taste-blue)]"
           />
         </div>
 
         <div>
-          <label htmlFor="rep-to" className="block text-sm">Sampai Tanggal</label>
+          <label htmlFor="rep-to" className="block text-[11px] font-medium text-[var(--taste-ink-muted)]">
+            Sampai tanggal
+          </label>
           <input
             id="rep-to"
             type="date"
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1.5 text-[13px] outline-none focus:border-[var(--taste-blue)]"
           />
         </div>
       </div>
 
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-[13px] text-[#b91c1c]">{error}</p>}
 
       {loading ? (
-        <p className="text-sm text-neutral-600">Memuat...</p>
+        <p className="text-[13px] text-[var(--taste-ink-soft)]">Memuat...</p>
       ) : !report ? (
-        <p className="text-sm text-neutral-600">Belum ada data laporan.</p>
+        <div className="rounded-[12px] border border-[var(--taste-line)] p-6 text-[13px] text-[var(--taste-ink-soft)]">
+          Belum ada data laporan.
+        </div>
       ) : (
-        <div className="space-y-8">
-          <div className="space-y-3 border border-neutral-300 p-4 text-sm">
-            <div>
-              <span className="font-semibold">
-                {report.project.code} - {report.project.name}
-              </span>{' '}
-              <span className="text-neutral-600">
-                | Karyawan: {report.employee_name || '-'}
-              </span>
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="taste-dotted rounded-[12px] border border-[var(--taste-line)] p-4">
+              <p className="text-[12px] text-[var(--taste-ink-soft)]">Jam aktif</p>
+              <p className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)] tabular-nums">
+                {formatShortDuration(report.total_active_seconds)}
+              </p>
             </div>
-            <div className="flex flex-wrap gap-6">
-              <div>
-                <span className="block text-xs text-neutral-600">Total Jam Aktif</span>
-                <span className="font-semibold">{formatDuration(report.total_active_seconds)}</span>
-              </div>
-              <div>
-                <span className="block text-xs text-neutral-600">Subtotal Kerja</span>
-                <span className="font-semibold">{formatMoney(report.subtotal, currency)}</span>
-              </div>
-              <div>
-                <span className="block text-xs text-neutral-600">Bonus Milestone</span>
-                <span className="font-semibold">{formatMoney(report.bonus_total, currency)}</span>
-              </div>
-              <div>
-                <span className="block text-xs text-neutral-600">Biaya / Expense</span>
-                <span className="font-semibold">{formatMoney(report.expense_total || 0, currency)}</span>
-              </div>
-              <div>
-                <span className="block text-xs text-neutral-600">Pendapatan Bersih</span>
-                <span className="font-semibold">{formatMoney(report.net_total ?? report.grand_total, currency)}</span>
-              </div>
+            <div className="taste-dotted rounded-[12px] border border-[var(--taste-line)] p-4">
+              <p className="text-[12px] text-[var(--taste-ink-soft)]">Subtotal kerja</p>
+              <p className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)] tabular-nums">
+                {formatMoney(report.subtotal, currency)}
+              </p>
+            </div>
+            <div className="taste-dotted rounded-[12px] border border-[var(--taste-line)] p-4">
+              <p className="text-[12px] text-[var(--taste-ink-soft)]">Bonus / Biaya</p>
+              <p className="mt-1.5 text-[20px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)] tabular-nums">
+                +{formatMoney(report.bonus_total, currency)} / -{formatMoney(report.expense_total || 0, currency)}
+              </p>
+            </div>
+            <div className="taste-dotted rounded-[12px] border border-[var(--taste-line)] p-4">
+              <p className="text-[12px] text-[var(--taste-ink-soft)]">Pendapatan bersih</p>
+              <p className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em] text-[var(--taste-green)] tabular-nums">
+                {formatMoney(report.net_total ?? report.grand_total, currency)}
+              </p>
             </div>
           </div>
 
-          <div className="space-y-3">
-            <h2 className="text-sm font-semibold">Riwayat Sesi ({report.sessions.length})</h2>
-            {report.sessions.length === 0 ? (
-              <p className="border border-neutral-300 p-4 text-sm text-neutral-600">
+          <div className="flex items-center justify-between border-b border-[var(--taste-line)] print:hidden">
+            <div className="flex gap-5 overflow-x-auto" role="tablist">
+              {SUB_TABS.map((t) => {
+                const active = subTab === t.id
+                const counts = {
+                  sessions: report.sessions.length,
+                  bonuses: report.bonuses.length,
+                  expenses: (report.expenses || []).length,
+                  invoices: (report.invoices || []).length,
+                }
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSubTab(t.id)}
+                    className={`-mb-px shrink-0 border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
+                      active
+                        ? 'border-[var(--taste-ink)] text-[var(--taste-ink)]'
+                        : 'border-transparent text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
+                    }`}
+                  >
+                    {t.label} ({counts[t.id]})
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {subTab === 'sessions' && (
+            report.sessions.length === 0 ? (
+              <div className="rounded-[12px] border border-[var(--taste-line)] p-5 text-[13px] text-[var(--taste-ink-soft)]">
                 Belum ada sesi selesai di periode ini.
-              </p>
+              </div>
             ) : (
-              <ul className="divide-y divide-neutral-300 border border-neutral-300">
+              <ul className="divide-y divide-[var(--taste-line)] overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
                 {report.sessions.map((s) => (
-                  <li key={s.id} className="space-y-1 p-4 text-sm">
+                  <li key={s.id} className="space-y-1 px-4 py-3 text-[13px]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold">
-                        {new Date(s.started_at).toLocaleString('id-ID')} ({formatDuration(s.active_seconds)})
+                      <span className="font-medium text-[var(--taste-ink)] tabular-nums">
+                        {new Date(s.started_at).toLocaleString('id-ID')} ({formatShortDuration(s.active_seconds)})
                       </span>
-                      <span className="font-mono font-semibold">
+                      <span className="font-semibold text-[var(--taste-ink)] tabular-nums">
                         {formatMoney(s.earned_amount, currency)}
                       </span>
                     </div>
-                    <p className="text-xs text-neutral-600">
-                      Tutup: {s.end_reason} | Tarif: {formatMoney(s.hourly_rate_snapshot, currency)}/jam |{' '}
-                      {s.file_changes_count} file, {s.git_commits_count} commit, {s.keystroke_count} ketikan, {s.mouse_clicks_count} klik
+                    <p className="text-[11px] text-[var(--taste-ink-muted)] tabular-nums">
+                      {s.end_reason} · {formatMoney(s.hourly_rate_snapshot, currency)}/jam · {s.file_changes_count} file · {s.git_commits_count} commit · {s.keystroke_count} ketikan · {s.mouse_clicks_count} klik
                     </p>
                     {s.closing_note && (
-                      <p className="text-neutral-700">Catatan: {s.closing_note}</p>
+                      <p className="text-[12px] text-[var(--taste-ink-soft)]">{s.closing_note}</p>
                     )}
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
+            )
+          )}
 
-          <div className="space-y-3">
-            <h2 className="text-sm font-semibold">Bonus Milestone ({report.bonuses.length})</h2>
+          {subTab === 'bonuses' && (
+            <div className="space-y-3">
+              <form onSubmit={handleAddBonus} className="grid grid-cols-1 gap-2 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-3.5 sm:grid-cols-4 print:hidden">
+                <input
+                  type="text"
+                  required
+                  placeholder="Judul bonus (misal: Deploy v1)"
+                  value={bonusTitle}
+                  onChange={(e) => setBonusTitle(e.target.value)}
+                  className="rounded-[8px] border border-[var(--taste-line)] px-3 py-1.5 text-[13px] outline-none focus:border-[var(--taste-blue)] sm:col-span-2"
+                />
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  placeholder="Nominal"
+                  value={bonusAmount}
+                  onChange={(e) => setBonusAmount(e.target.value)}
+                  className="rounded-[8px] border border-[var(--taste-line)] px-3 py-1.5 text-[13px] tabular-nums outline-none focus:border-[var(--taste-blue)]"
+                />
+                <button
+                  type="submit"
+                  disabled={savingBonus}
+                  className="rounded-[8px] bg-[var(--taste-ink)] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#2e2e2e] disabled:opacity-50"
+                >
+                  {savingBonus ? 'Menyimpan...' : '+ Tambah Bonus'}
+                </button>
+                <input
+                  type="text"
+                  placeholder="Catatan singkat (opsional)"
+                  value={bonusNote}
+                  onChange={(e) => setBonusNote(e.target.value)}
+                  className="rounded-[8px] border border-[var(--taste-line)] px-3 py-1.5 text-[12px] outline-none focus:border-[var(--taste-blue)] sm:col-span-4"
+                />
+              </form>
 
-            <form onSubmit={handleAddBonus} className="grid grid-cols-1 gap-3 border border-neutral-300 p-4 sm:grid-cols-4 print:hidden">
-              <input
-                type="text"
-                required
-                placeholder="Judul bonus (misal: Deploy v1)"
-                value={bonusTitle}
-                onChange={(e) => setBonusTitle(e.target.value)}
-                className="border border-neutral-300 px-3 py-2 text-sm sm:col-span-2"
-              />
-              <input
-                type="number"
-                min="1"
-                required
-                placeholder="Nominal"
-                value={bonusAmount}
-                onChange={(e) => setBonusAmount(e.target.value)}
-                className="border border-neutral-300 px-3 py-2 text-sm"
-              />
-              <button
-                type="submit"
-                disabled={savingBonus}
-                className="border border-neutral-900 bg-neutral-900 px-3 py-2 text-sm text-white disabled:opacity-50"
-              >
-                {savingBonus ? 'Menyimpan...' : 'Tambah Bonus'}
-              </button>
-              <input
-                type="text"
-                placeholder="Catatan singkat (opsional)"
-                value={bonusNote}
-                onChange={(e) => setBonusNote(e.target.value)}
-                className="border border-neutral-300 px-3 py-2 text-sm sm:col-span-4"
-              />
-            </form>
+              {report.bonuses.length === 0 ? (
+                <div className="rounded-[12px] border border-[var(--taste-line)] p-5 text-[13px] text-[var(--taste-ink-soft)]">
+                  Belum ada bonus milestone.
+                </div>
+              ) : (
+                <ul className="divide-y divide-[var(--taste-line)] overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
+                  {report.bonuses.map((b) => (
+                    <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]">
+                      <div>
+                        <span className="font-medium text-[var(--taste-ink)]">{b.title}</span>{' '}
+                        <span className="text-[12px] text-[var(--taste-ink-muted)]">
+                          ({new Date(b.awarded_at).toLocaleDateString('id-ID')})
+                        </span>
+                        {b.note && <p className="text-[12px] text-[var(--taste-ink-soft)]">{b.note}</p>}
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-semibold text-[var(--taste-ink)] tabular-nums">
+                          {formatMoney(b.amount, b.currency)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteBonus(b.id)}
+                          className="rounded-[6px] border border-[var(--taste-line)] px-2 py-1 text-[11px] font-medium text-[#b91c1c] hover:bg-[#fee2e2] print:hidden"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
-            {report.bonuses.length === 0 ? (
-              <p className="border border-neutral-300 p-4 text-sm text-neutral-600">
-                Belum ada bonus milestone.
-              </p>
-            ) : (
-              <ul className="divide-y divide-neutral-300 border border-neutral-300">
-                {report.bonuses.map((b) => (
-                  <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-                    <div>
-                      <span className="font-semibold">{b.title}</span>{' '}
-                      <span className="text-neutral-600">
-                        ({new Date(b.awarded_at).toLocaleDateString('id-ID')})
-                      </span>
-                      {b.note && <p className="text-xs text-neutral-600">{b.note}</p>}
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono font-semibold">
-                        {formatMoney(b.amount, b.currency)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteBonus(b.id)}
-                        className="border border-neutral-300 px-2 py-1 text-xs text-red-700 print:hidden"
-                      >
-                        Hapus
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div className="space-y-3">
-            <h2 className="text-sm font-semibold">Biaya / Expense ({(report.expenses || []).length})</h2>
+          {subTab === 'expenses' && (
+            <div className="space-y-3">
+              <form onSubmit={handleAddExpense} className="grid grid-cols-1 gap-2 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-3.5 sm:grid-cols-4 print:hidden">
+                <input
+                  type="text"
+                  required
+                  placeholder="Judul biaya (misal: VPS / Domain)"
+                  value={expenseTitle}
+                  onChange={(e) => setExpenseTitle(e.target.value)}
+                  className="rounded-[8px] border border-[var(--taste-line)] px-3 py-1.5 text-[13px] outline-none focus:border-[var(--taste-blue)] sm:col-span-2"
+                />
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  placeholder="Nominal"
+                  value={expenseAmount}
+                  onChange={(e) => setExpenseAmount(e.target.value)}
+                  className="rounded-[8px] border border-[var(--taste-line)] px-3 py-1.5 text-[13px] tabular-nums outline-none focus:border-[var(--taste-blue)]"
+                />
+                <button
+                  type="submit"
+                  disabled={savingExpense}
+                  className="rounded-[8px] bg-[var(--taste-ink)] px-3 py-1.5 text-[12px] font-medium text-white hover:bg-[#2e2e2e] disabled:opacity-50"
+                >
+                  {savingExpense ? 'Menyimpan...' : '+ Tambah Biaya'}
+                </button>
+                <input
+                  type="text"
+                  placeholder="Catatan singkat (opsional)"
+                  value={expenseNote}
+                  onChange={(e) => setExpenseNote(e.target.value)}
+                  className="rounded-[8px] border border-[var(--taste-line)] px-3 py-1.5 text-[12px] outline-none focus:border-[var(--taste-blue)] sm:col-span-4"
+                />
+              </form>
 
-            <form onSubmit={handleAddExpense} className="grid grid-cols-1 gap-3 border border-neutral-300 p-4 sm:grid-cols-4 print:hidden">
-              <input
-                type="text"
-                required
-                placeholder="Judul biaya (misal: VPS / Domain)"
-                value={expenseTitle}
-                onChange={(e) => setExpenseTitle(e.target.value)}
-                className="border border-neutral-300 px-3 py-2 text-sm sm:col-span-2"
-              />
-              <input
-                type="number"
-                min="1"
-                required
-                placeholder="Nominal"
-                value={expenseAmount}
-                onChange={(e) => setExpenseAmount(e.target.value)}
-                className="border border-neutral-300 px-3 py-2 text-sm"
-              />
-              <button
-                type="submit"
-                disabled={savingExpense}
-                className="border border-neutral-900 bg-neutral-900 px-3 py-2 text-sm text-white disabled:opacity-50"
-              >
-                {savingExpense ? 'Menyimpan...' : 'Tambah Biaya'}
-              </button>
-              <input
-                type="text"
-                placeholder="Catatan singkat (opsional)"
-                value={expenseNote}
-                onChange={(e) => setExpenseNote(e.target.value)}
-                className="border border-neutral-300 px-3 py-2 text-sm sm:col-span-4"
-              />
-            </form>
+              {(report.expenses || []).length === 0 ? (
+                <div className="rounded-[12px] border border-[var(--taste-line)] p-5 text-[13px] text-[var(--taste-ink-soft)]">
+                  Belum ada biaya project.
+                </div>
+              ) : (
+                <ul className="divide-y divide-[var(--taste-line)] overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
+                  {(report.expenses || []).map((ex) => (
+                    <li key={ex.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]">
+                      <div>
+                        <span className="font-medium text-[var(--taste-ink)]">{ex.title}</span>{' '}
+                        <span className="text-[12px] text-[var(--taste-ink-muted)]">
+                          ({new Date(ex.incurred_at).toLocaleDateString('id-ID')})
+                        </span>
+                        {ex.note && <p className="text-[12px] text-[var(--taste-ink-soft)]">{ex.note}</p>}
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-semibold text-[#b91c1c] tabular-nums">
+                          -{formatMoney(ex.amount, ex.currency)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteExpense(ex.id)}
+                          className="rounded-[6px] border border-[var(--taste-line)] px-2 py-1 text-[11px] font-medium text-[#b91c1c] hover:bg-[#fee2e2] print:hidden"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
-            {(report.expenses || []).length === 0 ? (
-              <p className="border border-neutral-300 p-4 text-sm text-neutral-600">
-                Belum ada biaya project.
-              </p>
-            ) : (
-              <ul className="divide-y divide-neutral-300 border border-neutral-300">
-                {(report.expenses || []).map((ex) => (
-                  <li key={ex.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-                    <div>
-                      <span className="font-semibold">{ex.title}</span>{' '}
-                      <span className="text-neutral-600">
-                        ({new Date(ex.incurred_at).toLocaleDateString('id-ID')})
-                      </span>
-                      {ex.note && <p className="text-xs text-neutral-600">{ex.note}</p>}
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono font-semibold">
-                        -{formatMoney(ex.amount, ex.currency)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteExpense(ex.id)}
-                        className="border border-neutral-300 px-2 py-1 text-xs text-red-700 print:hidden"
-                      >
-                        Hapus
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          {subTab === 'invoices' && (
+            <div className="space-y-3">
+              <form onSubmit={handleCreateInvoice} className="flex flex-col gap-2 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-3.5 sm:flex-row print:hidden">
+                <input
+                  type="text"
+                  placeholder="Label rekap (misal: Termin 1 / Desember 2026)"
+                  value={invoiceLabel}
+                  onChange={(e) => setInvoiceLabel(e.target.value)}
+                  className="flex-1 rounded-[8px] border border-[var(--taste-line)] px-3 py-1.5 text-[13px] outline-none focus:border-[var(--taste-blue)]"
+                />
+                <button
+                  type="submit"
+                  disabled={savingInvoice}
+                  className="rounded-[8px] bg-[var(--taste-ink)] px-4 py-1.5 text-[12px] font-medium text-white hover:bg-[#2e2e2e] disabled:opacity-50"
+                >
+                  {savingInvoice ? 'Menyimpan...' : 'Simpan Rekap / Invoice'}
+                </button>
+              </form>
 
-          <div className="space-y-3">
-            <h2 className="text-sm font-semibold">Status Rekap / Invoice ({(report.invoices || []).length})</h2>
-
-            <form onSubmit={handleCreateInvoice} className="flex flex-col gap-3 border border-neutral-300 p-4 sm:flex-row print:hidden">
-              <input
-                type="text"
-                placeholder="Label rekap (misal: Termin 1 / Desember 2026)"
-                value={invoiceLabel}
-                onChange={(e) => setInvoiceLabel(e.target.value)}
-                className="flex-1 border border-neutral-300 px-3 py-2 text-sm"
-              />
-              <button
-                type="submit"
-                disabled={savingInvoice}
-                className="border border-neutral-900 bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50"
-              >
-                {savingInvoice ? 'Menyimpan...' : 'Simpan Rekap / Invoice'}
-              </button>
-            </form>
-
-            {(report.invoices || []).length === 0 ? (
-              <p className="border border-neutral-300 p-4 text-sm text-neutral-600">
-                Belum ada rekap/invoice tersimpan.
-              </p>
-            ) : (
-              <ul className="divide-y divide-neutral-300 border border-neutral-300">
-                {(report.invoices || []).map((inv) => (
-                  <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-                    <div>
-                      <span className="font-semibold">{inv.label}</span>{' '}
-                      <span className="text-xs text-neutral-600">
-                        ({inv.period_from || 'awal'} s/d {inv.period_to || 'sekarang'})
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-semibold">
-                        {formatMoney(inv.total_amount, inv.currency)}
-                      </span>
-                      <select
-                        value={inv.status}
-                        onChange={(e) => handleInvoiceStatus(inv.id, e.target.value)}
-                        className="border border-neutral-300 px-2 py-1 text-xs"
-                      >
-                        <option value="unpaid">unpaid</option>
-                        <option value="paid">paid</option>
-                        <option value="locked">locked</option>
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteInvoice(inv.id)}
-                        className="border border-neutral-300 px-2 py-1 text-xs text-red-700 print:hidden"
-                      >
-                        Hapus
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+              {(report.invoices || []).length === 0 ? (
+                <div className="rounded-[12px] border border-[var(--taste-line)] p-5 text-[13px] text-[var(--taste-ink-soft)]">
+                  Belum ada rekap/invoice tersimpan.
+                </div>
+              ) : (
+                <ul className="divide-y divide-[var(--taste-line)] overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
+                  {(report.invoices || []).map((inv) => (
+                    <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]">
+                      <div>
+                        <span className="font-medium text-[var(--taste-ink)]">{inv.label}</span>{' '}
+                        <span className="text-[12px] text-[var(--taste-ink-muted)]">
+                          ({inv.period_from || 'awal'} s/d {inv.period_to || 'sekarang'})
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-[var(--taste-ink)] tabular-nums">
+                          {formatMoney(inv.total_amount, inv.currency)}
+                        </span>
+                        <select
+                          value={inv.status}
+                          onChange={(e) => handleInvoiceStatus(inv.id, e.target.value)}
+                          className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2 py-1 text-[12px] outline-none"
+                        >
+                          <option value="unpaid">unpaid</option>
+                          <option value="paid">paid</option>
+                          <option value="locked">locked</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteInvoice(inv.id)}
+                          className="rounded-[6px] border border-[var(--taste-line)] px-2 py-1 text-[11px] font-medium text-[#b91c1c] hover:bg-[#fee2e2] print:hidden"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       )}
     </section>

@@ -15,10 +15,16 @@ function PortalShell({ user, onLogout }) {
   const [tab, setTab] = useState('dashboard')
   const [selectedProjectId, setSelectedProjectId] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [newTaskSignal, setNewTaskSignal] = useState(0)
 
   function openProjectDetail(id) {
     setSelectedProjectId(id)
     setTab('project_detail')
+  }
+
+  function handleHeaderNewTask() {
+    setTab('schedule')
+    setNewTaskSignal((n) => n + 1)
   }
 
   async function handleLogout() {
@@ -46,13 +52,15 @@ function PortalShell({ user, onLogout }) {
           tab={tab}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          onNewTask={() => setTab('schedule')}
+          onNewTask={handleHeaderNewTask}
         />
 
         <main className="min-w-0 flex-1 px-5 py-5 md:px-6 md:py-6">
           <div className="w-full">
-            {tab === 'timer' && <TimerPage />}
-            {tab === 'projects' && <ProjectsPage />}
+            {tab === 'timer' && <TimerPage searchQuery={searchQuery} />}
+            {tab === 'projects' && (
+              <ProjectsPage searchQuery={searchQuery} onOpenProject={openProjectDetail} />
+            )}
             {tab === 'project_detail' && (
               <ProjectDetailPage
                 projectId={selectedProjectId}
@@ -61,7 +69,13 @@ function PortalShell({ user, onLogout }) {
                 onOpenReports={() => setTab('reports')}
               />
             )}
-            {tab === 'schedule' && <SchedulePage onClockIn={() => setTab('timer')} />}
+            {tab === 'schedule' && (
+              <SchedulePage
+                searchQuery={searchQuery}
+                newTaskSignal={newTaskSignal}
+                onClockIn={() => setTab('timer')}
+              />
+            )}
             {tab === 'reports' && <ReportsPage />}
             {tab === 'dashboard' && (
               <DashboardPage

@@ -16,14 +16,33 @@ function todayISO() {
   return `${y}-${m}-${d}`
 }
 
-export default function SchedulePage({ onClockIn }) {
+const TAG_STYLES = {
+  feature: 'bg-[#dbeafe] text-[#1d4ed8]',
+  bugfix: 'bg-[#fee2e2] text-[#b91c1c]',
+  refactor: 'bg-[#ffedd5] text-[#c2410c]',
+  docs: 'bg-[#f3f4f6] text-[#374151]',
+  ops: 'bg-[#ede9fe] text-[#5b21b6]',
+  design: 'bg-[#dcfce7] text-[#166534]',
+}
+
+const STATUS_TABS = [
+  { id: 'all', label: 'Semua' },
+  { id: 'planned', label: 'Planned' },
+  { id: 'in_progress', label: 'In progress' },
+  { id: 'done', label: 'Done' },
+  { id: 'skipped', label: 'Skipped' },
+]
+
+export default function SchedulePage({ searchQuery = '', newTaskSignal = 0, onClockIn }) {
   const [date, setDate] = useState(todayISO())
   const [projects, setProjects] = useState([])
   const [schedules, setSchedules] = useState([])
+  const [statusFilter, setStatusFilter] = useState('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
 
+  const [modalOpen, setModalOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [projectId, setProjectId] = useState('')
   const [title, setTitle] = useState('')
   const [targetMinutes, setTargetMinutes] = useState('60')
@@ -54,6 +73,21 @@ export default function SchedulePage({ onClockIn }) {
     loadAll(date)
   }, [date])
 
+  useEffect(() => {
+    if (newTaskSignal > 0) {
+      setModalOpen(true)
+    }
+  }, [newTaskSignal])
+
+  useEffect(() => {
+    if (!modalOpen) return
+    function onKey(e) {
+      if (e.key === 'Escape') setModalOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [modalOpen])
+
   async function handleSubmit(e) {
     e.preventDefault()
     if (!projectId) {
@@ -75,6 +109,7 @@ export default function SchedulePage({ onClockIn }) {
       setStandupNote('')
       setTargetMinutes('60')
       setTag('feature')
+      setModalOpen(false)
       await loadAll(date)
     } catch (err) {
       setError(err.message)
@@ -122,153 +157,125 @@ export default function SchedulePage({ onClockIn }) {
     }
   }
 
+  const q = searchQuery.trim().toLowerCase()
+  const visibleSchedules = schedules.filter((item) => {
+    if (statusFilter !== 'all' && item.status !== statusFilter) return false
+    if (!q) return true
+    return (
+      item.title.toLowerCase().includes(q) ||
+      (item.project_code || '').toLowerCase().includes(q) ||
+      (item.tag || '').toLowerCase().includes(q)
+    )
+  })
+
   return (
-    <section className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold">Daily Schedule & Check-in</h1>
-          <p className="mt-1 text-sm text-neutral-600">
-            Catat target harian dan 1-2 kalimat standup sebelum mulai ngoding.
+          <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)]">
+            Schedule
+          </h1>
+          <p className="mt-0.5 text-[12px] text-[var(--taste-ink-soft)]">
+            Daftar tugas harian, target durasi, dan standup singkat sebelum Clock-in.
           </p>
         </div>
 
-        <div>
-          <label htmlFor="sch-date" className="block text-sm">Tanggal</label>
+        <div className="flex items-center gap-2">
           <input
-            id="sch-date"
+            aria-label="Tanggal jadwal"
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="mt-1 border border-neutral-300 px-3 py-2 text-sm"
+            className="h-[34px] rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 text-[12px] text-[var(--taste-ink)] outline-none focus:border-[var(--taste-blue)]"
           />
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="h-[34px] rounded-[8px] bg-[var(--taste-ink)] px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97]"
+          >
+            + New task
+          </button>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4 border border-neutral-300 p-4">
-        <h2 className="text-sm font-semibold">Tambah Jadwal Task</h2>
+      {error && <p role="alert" className="text-[13px] text-[#b91c1c]">{error}</p>}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="sch-title" className="block text-sm">Judul Task</label>
-            <input
-              id="sch-title"
-              type="text"
-              required
-              placeholder="Beresin endpoint auth..."
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="sch-project" className="block text-sm">Project</label>
-            <select
-              id="sch-project"
-              required
-              value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-            >
-              {projects.length === 0 ? (
-                <option value="">(Belum ada project aktif)</option>
-              ) : (
-                projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code} - {p.name}
-                  </option>
-                ))
-              )}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="sch-minutes" className="block text-sm">Target Durasi (menit)</label>
-            <input
-              id="sch-minutes"
-              type="number"
-              min="1"
-              required
-              value={targetMinutes}
-              onChange={(e) => setTargetMinutes(e.target.value)}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="sch-tag" className="block text-sm">Kategori / Tag</label>
-            <select
-              id="sch-tag"
-              value={tag}
-              onChange={(e) => setTag(e.target.value)}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-            >
-              <option value="feature">feature</option>
-              <option value="bugfix">bugfix</option>
-              <option value="refactor">refactor</option>
-              <option value="docs">docs</option>
-              <option value="ops">ops</option>
-              <option value="design">design</option>
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="sch-standup" className="block text-sm">Daily Standup Singkat</label>
-            <input
-              id="sch-standup"
-              type="text"
-              placeholder="Target hari ini beresin X"
-              value={standupNote}
-              onChange={(e) => setStandupNote(e.target.value)}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-            />
-          </div>
+      <div className="flex items-center justify-between border-b border-[var(--taste-line)]">
+        <div className="flex gap-5 overflow-x-auto" role="tablist">
+          {STATUS_TABS.map((t) => {
+            const active = statusFilter === t.id
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setStatusFilter(t.id)}
+                className={`-mb-px shrink-0 border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
+                  active
+                    ? 'border-[var(--taste-ink)] text-[var(--taste-ink)]'
+                    : 'border-transparent text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
+                }`}
+              >
+                {t.label}
+              </button>
+            )
+          })}
         </div>
+        <span className="pb-2 text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
+          {visibleSchedules.length} tugas
+        </span>
+      </div>
 
-        {error && (
-          <p role="alert" className="text-sm text-red-700">{error}</p>
-        )}
-
-        <button
-          type="submit"
-          disabled={saving || projects.length === 0}
-          className="border border-neutral-900 bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50"
-        >
-          {saving ? 'Menyimpan...' : 'Tambah Jadwal'}
-        </button>
-      </form>
-
-      <div>
-        <h2 className="text-sm font-semibold">
-          Jadwal {date} ({schedules.length})
-        </h2>
-
-        {loading ? (
-          <p className="mt-2 text-sm text-neutral-600">Memuat...</p>
-        ) : schedules.length === 0 ? (
-          <p className="mt-2 text-sm text-neutral-600">Belum ada jadwal di tanggal ini.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-neutral-300 border border-neutral-300">
-            {schedules.map((item) => (
-              <li key={item.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-1">
-                  <div className="text-sm">
-                    <span className="font-semibold">{item.title}</span>{' '}
-                    <span className="text-neutral-600">
-                      [{item.tag || 'feature'}] ({item.project_code} - {item.project_name}, {item.target_minutes} menit)
-                    </span>
+      {loading ? (
+        <p className="text-[13px] text-[var(--taste-ink-soft)]">Memuat...</p>
+      ) : visibleSchedules.length === 0 ? (
+        <div className="rounded-[12px] border border-[var(--taste-line)] p-6 text-[13px] text-[var(--taste-ink-soft)]">
+          Belum ada jadwal di tanggal dan filter ini. Klik <b>+ New task</b> untuk menambahkan.
+        </div>
+      ) : (
+        <ul className="divide-y divide-[var(--taste-line)] overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
+          {visibleSchedules.map((item, idx) => {
+            const itemTag = item.tag || 'feature'
+            const tagClass = TAG_STYLES[itemTag] || 'bg-[#f3f4f6] text-[#374151]'
+            const canClockIn = item.status !== 'done' && item.status !== 'skipped'
+            return (
+              <li
+                key={item.id}
+                className="flex flex-col gap-3 px-4 py-3 transition-colors duration-150 hover:bg-[var(--taste-surface)] sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <span
+                    className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-[var(--taste-line)] text-[11px] font-semibold tabular-nums text-[var(--taste-ink)]"
+                    style={{ borderTopColor: item.project_color || '#2563eb' }}
+                  >
+                    {idx + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-[var(--taste-ink)]">
+                      {item.title}
+                    </p>
+                    {item.standup_note && (
+                      <p className="mt-0.5 text-[12px] text-[var(--taste-ink-soft)]">
+                        {item.standup_note}
+                      </p>
+                    )}
+                    <p className="mt-0.5 text-[11px] text-[var(--taste-ink-muted)] tabular-nums">
+                      {item.project_code} · {item.project_name} · {item.target_minutes} menit
+                    </p>
                   </div>
-                  {item.standup_note && (
-                    <p className="text-sm text-neutral-700">Standup: {item.standup_note}</p>
-                  )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-sm">
+                <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${tagClass}`}>
+                    {itemTag}
+                  </span>
+
                   <select
                     aria-label={`Status untuk ${item.title}`}
                     value={item.status}
                     onChange={(e) => handleStatusChange(item, e.target.value)}
-                    className="border border-neutral-300 px-2 py-1"
+                    className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2 py-1 text-[12px] text-[var(--taste-ink)] outline-none"
                   >
                     <option value="planned">planned</option>
                     <option value="in_progress">in_progress</option>
@@ -276,28 +283,150 @@ export default function SchedulePage({ onClockIn }) {
                     <option value="skipped">skipped</option>
                   </select>
 
-                  <button
-                    type="button"
-                    onClick={() => handleClockIn(item)}
-                    disabled={item.status === 'done' || item.status === 'skipped'}
-                    className="border border-neutral-900 px-3 py-1 disabled:opacity-50"
-                  >
-                    Clock-in
-                  </button>
+                  {canClockIn && (
+                    <button
+                      type="button"
+                      onClick={() => handleClockIn(item)}
+                      className="rounded-[8px] bg-[var(--taste-ink)] px-2.5 py-1 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97]"
+                    >
+                      Clock-in
+                    </button>
+                  )}
 
                   <button
                     type="button"
                     onClick={() => handleDelete(item)}
-                    className="border border-neutral-300 px-3 py-1 text-red-700"
+                    className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[#b91c1c] hover:bg-[#fee2e2]"
                   >
                     Hapus
                   </button>
                 </div>
               </li>
-            ))}
-          </ul>
-        )}
-      </div>
+            )
+          })}
+        </ul>
+      )}
+
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-40 grid place-items-center bg-black/15 p-4"
+          onClick={() => setModalOpen(false)}
+        >
+          <form
+            onSubmit={handleSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[440px] space-y-3.5 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-5 shadow-[0_12px_32px_rgba(0,0,0,0.08)]"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-[15px] font-semibold text-[var(--taste-ink)]">
+                New task ({date})
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                aria-label="Tutup"
+                className="rounded-[6px] px-2 py-0.5 text-[18px] text-[var(--taste-ink-muted)] hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
+              >
+                ×
+              </button>
+            </div>
+
+            <select
+              required
+              aria-label="Project"
+              value={projectId}
+              onChange={(e) => setProjectId(e.target.value)}
+              className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-2 text-[13px] outline-none focus:border-[var(--taste-blue)]"
+            >
+              {projects.length === 0 ? (
+                <option value="">(Belum ada project aktif)</option>
+              ) : (
+                projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code} · {p.name}
+                  </option>
+                ))
+              )}
+            </select>
+
+            <input
+              type="text"
+              required
+              placeholder="Judul task (misal: Beresin endpoint auth)"
+              aria-label="Judul task"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-2 text-[13px] outline-none focus:border-[var(--taste-blue)]"
+            />
+
+            <div className="flex flex-wrap gap-1.5">
+              {['30', '60', '90', '120'].map((mOpt) => {
+                const active = String(targetMinutes) === mOpt
+                return (
+                  <button
+                    key={mOpt}
+                    type="button"
+                    onClick={() => setTargetMinutes(mOpt)}
+                    className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                      active
+                        ? 'bg-[var(--taste-ink)] text-white'
+                        : 'bg-[var(--taste-surface)] text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
+                    }`}
+                  >
+                    {mOpt}m
+                  </button>
+                )
+              })}
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {['feature', 'bugfix', 'refactor', 'docs', 'ops', 'design'].map((tOpt) => {
+                const active = tag === tOpt
+                return (
+                  <button
+                    key={tOpt}
+                    type="button"
+                    onClick={() => setTag(tOpt)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      active
+                        ? 'bg-[var(--taste-ink)] text-white'
+                        : 'bg-[var(--taste-surface)] text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
+                    }`}
+                  >
+                    {tOpt}
+                  </button>
+                )
+              })}
+            </div>
+
+            <input
+              type="text"
+              placeholder="Standup / kriteria selesai (opsional)"
+              aria-label="Standup singkat"
+              value={standupNote}
+              onChange={(e) => setStandupNote(e.target.value)}
+              className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-2 text-[13px] outline-none focus:border-[var(--taste-blue)]"
+            />
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[var(--taste-ink)] hover:bg-[var(--taste-surface)]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={saving || projects.length === 0}
+                className="rounded-[8px] bg-[var(--taste-ink)] px-3.5 py-1.5 text-[13px] font-medium text-white hover:bg-[#2e2e2e] disabled:opacity-50"
+              >
+                {saving ? 'Menyimpan...' : 'Simpan'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </section>
   )
 }

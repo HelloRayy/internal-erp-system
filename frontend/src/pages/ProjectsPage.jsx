@@ -1,29 +1,35 @@
 import { useEffect, useState } from 'react'
 import { createProject, deleteProject, listProjects, updateProject } from '../api'
+import { formatMoney, formatRate } from '../lib/format'
 
 const EMPTY_FORM = {
   code: '',
   name: '',
   description: '',
   repo_path: '',
-  hourly_rate: '',
-  budget_hours: '',
+  hourly_rate: '150000',
+  budget_hours: '20',
   currency: 'IDR',
-  color: '#64748b',
+  color: '#2563eb',
   status: 'active',
 }
 
-function formatRate(amount, currency) {
-  if (currency === 'USD') {
-    return `$${Number(amount).toLocaleString('en-US')}/jam`
-  }
-  return `Rp ${Number(amount).toLocaleString('id-ID')}/jam`
-}
+const STATUS_TABS = [
+  { id: 'all', label: 'Semua' },
+  { id: 'active', label: 'Active' },
+  { id: 'paused', label: 'Paused' },
+  { id: 'archived', label: 'Archived' },
+]
 
-export default function ProjectsPage() {
+const COLOR_SWATCHES = ['#2563eb', '#16a34a', '#f97316', '#ef4444', '#0f172a']
+
+export default function ProjectsPage({ searchQuery = '', onOpenProject }) {
   const [projects, setProjects] = useState([])
+  const [statusFilter, setStatusFilter] = useState('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+
+  const [modalOpen, setModalOpen] = useState(false)
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
@@ -44,24 +50,35 @@ export default function ProjectsPage() {
     load()
   }, [])
 
-  function handleEdit(project) {
+  useEffect(() => {
+    if (!modalOpen) return
+    function onKey(e) {
+      if (e.key === 'Escape') setModalOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [modalOpen])
+
+  function openCreate() {
+    setEditingId(null)
+    setForm(EMPTY_FORM)
+    setModalOpen(true)
+  }
+
+  function openEdit(project) {
     setEditingId(project.id)
     setForm({
       code: project.code,
       name: project.name,
       description: project.description || '',
       repo_path: project.repo_path || '',
-      hourly_rate: String(project.hourly_rate ?? ''),
-      budget_hours: String(project.budget_hours ?? ''),
+      hourly_rate: String(project.hourly_rate ?? 0),
+      budget_hours: String(project.budget_hours ?? 0),
       currency: project.currency || 'IDR',
-      color: project.color || '#64748b',
+      color: project.color || '#2563eb',
       status: project.status || 'active',
     })
-  }
-
-  function resetForm() {
-    setEditingId(null)
-    setForm(EMPTY_FORM)
+    setModalOpen(true)
   }
 
   async function handleSubmit(e) {
@@ -79,7 +96,8 @@ export default function ProjectsPage() {
       } else {
         await createProject(payload)
       }
-      resetForm()
+      setModalOpen(false)
+      setEditingId(null)
       await load()
     } catch (err) {
       setError(err.message)
@@ -96,8 +114,10 @@ export default function ProjectsPage() {
         code: project.code,
         name: project.name,
         description: project.description || '',
+        brief_doc: project.brief_doc || '',
         repo_path: project.repo_path || '',
         hourly_rate: project.hourly_rate,
+        budget_hours: project.budget_hours || 0,
         currency: project.currency,
         color: project.color,
         status: nextStatus,
@@ -113,226 +133,373 @@ export default function ProjectsPage() {
     setError('')
     try {
       await deleteProject(project.id)
-      if (editingId === project.id) resetForm()
       await load()
     } catch (err) {
       setError(err.message)
     }
   }
 
+  const q = searchQuery.trim().toLowerCase()
+  const visibleProjects = projects.filter((p) => {
+    if (statusFilter !== 'all' && p.status !== statusFilter) return false
+    if (!q) return true
+    return p.code.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)
+  })
+
+  const estTotal = Number(form.hourly_rate || 0) * Number(form.budget_hours || 0)
+
   return (
-    <section className="space-y-8">
-      <div>
-        <h1 className="text-lg font-semibold">Projects & Rate Registry</h1>
-        <p className="mt-1 text-sm text-neutral-600">
-          Daftar project dan tarif per jam. Perubahan tarif hanya berlaku untuk sesi baru.
-        </p>
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)]">
+            Projects
+          </h1>
+          <p className="mt-0.5 text-[12px] text-[var(--taste-ink-soft)]">
+            Kelola daftar project, tarif per jam, dan batas budget jam kerja.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreate}
+          className="rounded-[8px] bg-[var(--taste-ink)] px-3.5 py-2 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97]"
+        >
+          + New project
+        </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4 border border-neutral-300 p-4">
-        <h2 className="text-sm font-semibold">
-          {editingId ? 'Edit Project' : 'Tambah Project'}
-        </h2>
+      {error && <p role="alert" className="text-[13px] text-[#b91c1c]">{error}</p>}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="prj-code" className="block text-sm">Kode</label>
+      <div className="flex items-center justify-between border-b border-[var(--taste-line)]">
+        <div className="flex gap-5" role="tablist">
+          {STATUS_TABS.map((t) => {
+            const active = statusFilter === t.id
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setStatusFilter(t.id)}
+                className={`-mb-px border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
+                  active
+                    ? 'border-[var(--taste-ink)] text-[var(--taste-ink)]'
+                    : 'border-transparent text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
+                }`}
+              >
+                {t.label}
+              </button>
+            )
+          })}
+        </div>
+        <span className="pb-2 text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
+          {visibleProjects.length} project
+        </span>
+      </div>
+
+      {loading ? (
+        <p className="text-[13px] text-[var(--taste-ink-soft)]">Memuat...</p>
+      ) : visibleProjects.length === 0 ? (
+        <div className="rounded-[12px] border border-[var(--taste-line)] p-6 text-[13px] text-[var(--taste-ink-soft)]">
+          Belum ada project di kategori ini. Klik <b>+ New project</b> untuk membuat.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {visibleProjects.map((p) => {
+            const hasBudget = p.budget_hours > 0
+            const used = Number(p.used_hours || 0)
+            const pct = hasBudget ? Math.min(100, Math.round((used / p.budget_hours) * 100)) : 0
+            return (
+              <div
+                key={p.id}
+                className="taste-dotted flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4 transition-colors hover:border-[#d4d4d4]"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onOpenProject?.(p.id)}
+                    className="min-w-0 text-left"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: p.color || '#2563eb' }}
+                        aria-hidden="true"
+                      />
+                      <span className="text-[12px] font-semibold text-[var(--taste-ink-soft)]">
+                        {p.code}
+                      </span>
+                      <span className="rounded-full bg-[var(--taste-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--taste-ink-muted)]">
+                        {p.status}
+                      </span>
+                    </div>
+                    <p className="mt-1 truncate text-[14px] font-semibold text-[var(--taste-ink)] hover:underline">
+                      {p.name}
+                    </p>
+                  </button>
+
+                  <span className="shrink-0 text-[12px] font-semibold text-[var(--taste-ink)] tabular-nums">
+                    {formatRate(p.hourly_rate, p.currency)}
+                  </span>
+                </div>
+
+                {p.description && (
+                  <p className="line-clamp-2 text-[12px] leading-[18px] text-[var(--taste-ink-soft)]">
+                    {p.description}
+                  </p>
+                )}
+
+                <div className="space-y-1.5">
+                  <div className="flex justify-between text-[11px] text-[var(--taste-ink-muted)] tabular-nums">
+                    <span>
+                      {hasBudget
+                        ? `Terpakai ${used.toFixed(1)}j / ${p.budget_hours}j (${pct}%)`
+                        : `Tercatat ${used.toFixed(1)}j`}
+                    </span>
+                    {p.repo_path && (
+                      <span className="max-w-[200px] truncate font-mono">{p.repo_path}</span>
+                    )}
+                  </div>
+                  <div className="taste-hatched h-2 rounded-full p-0.5">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${hasBudget ? Math.max(pct > 0 ? 4 : 0, pct) : used > 0 ? 18 : 0}%`,
+                        backgroundColor: p.color || '#2563eb',
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--taste-line)] pt-2.5 text-[12px]">
+                  <button
+                    type="button"
+                    onClick={() => onOpenProject?.(p.id)}
+                    className="font-medium text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]"
+                  >
+                    Buka Detail →
+                  </button>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(p)}
+                      className="rounded-[6px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--taste-ink)] hover:bg-[var(--taste-surface)]"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleArchiveToggle(p)}
+                      className="rounded-[6px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--taste-ink-soft)] hover:bg-[var(--taste-surface)]"
+                    >
+                      {p.status === 'archived' ? 'Aktifkan' : 'Arsipkan'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(p)}
+                      className="rounded-[6px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[11px] font-medium text-[#b91c1c] hover:bg-[#fee2e2]"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-40 grid place-items-center bg-black/15 p-4"
+          onClick={() => setModalOpen(false)}
+        >
+          <form
+            onSubmit={handleSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[440px] space-y-3.5 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-5 shadow-[0_12px_32px_rgba(0,0,0,0.08)]"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-[15px] font-semibold text-[var(--taste-ink)]">
+                {editingId ? 'Edit project' : 'New project'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                aria-label="Tutup"
+                className="rounded-[6px] px-2 py-0.5 text-[18px] text-[var(--taste-ink-muted)] hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="grid grid-cols-[96px_1fr] gap-2">
+              <input
+                type="text"
+                required
+                placeholder="PRJ-01"
+                aria-label="Kode project"
+                value={form.code}
+                onChange={(e) => setForm({ ...form, code: e.target.value })}
+                className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-2 text-[13px] outline-none focus:border-[var(--taste-blue)]"
+              />
+              <input
+                type="text"
+                required
+                placeholder="Nama project"
+                aria-label="Nama project"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-2 text-[13px] outline-none focus:border-[var(--taste-blue)]"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[75000, 150000, 250000].map((rateOpt) => {
+                const active = Number(form.hourly_rate) === rateOpt
+                return (
+                  <button
+                    key={rateOpt}
+                    type="button"
+                    onClick={() => setForm({ ...form, hourly_rate: String(rateOpt) })}
+                    className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                      active
+                        ? 'bg-[var(--taste-ink)] text-white'
+                        : 'bg-[var(--taste-surface)] text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
+                    }`}
+                  >
+                    Rp {rateOpt / 1000}rb
+                  </button>
+                )
+              })}
+              <input
+                type="number"
+                min="0"
+                step="any"
+                required
+                placeholder="Tarif custom"
+                aria-label="Tarif per jam"
+                value={form.hourly_rate}
+                onChange={(e) => setForm({ ...form, hourly_rate: e.target.value })}
+                className="w-28 rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] tabular-nums outline-none focus:border-[var(--taste-blue)]"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[10, 20, 40].map((bOpt) => {
+                const active = Number(form.budget_hours) === bOpt
+                return (
+                  <button
+                    key={bOpt}
+                    type="button"
+                    onClick={() => setForm({ ...form, budget_hours: String(bOpt) })}
+                    className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                      active
+                        ? 'bg-[var(--taste-ink)] text-white'
+                        : 'bg-[var(--taste-surface)] text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
+                    }`}
+                  >
+                    {bOpt} jam
+                  </button>
+                )
+              })}
+              <input
+                type="number"
+                min="0"
+                step="any"
+                placeholder="Budget jam"
+                aria-label="Budget jam"
+                value={form.budget_hours}
+                onChange={(e) => setForm({ ...form, budget_hours: e.target.value })}
+                className="w-28 rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] tabular-nums outline-none focus:border-[var(--taste-blue)]"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {COLOR_SWATCHES.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setForm({ ...form, color: c })}
+                    aria-label={`Warna ${c}`}
+                    className={`h-5 w-5 rounded-full border-2 border-white ${
+                      form.color === c ? 'ring-2 ring-[var(--taste-ink)]' : 'ring-1 ring-[var(--taste-line)]'
+                    }`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <select
+                  aria-label="Mata uang"
+                  value={form.currency}
+                  onChange={(e) => setForm({ ...form, currency: e.target.value })}
+                  className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2 py-1 text-[12px] outline-none"
+                >
+                  <option value="IDR">IDR</option>
+                  <option value="USD">USD</option>
+                </select>
+                {editingId && (
+                  <select
+                    aria-label="Status"
+                    value={form.status}
+                    onChange={(e) => setForm({ ...form, status: e.target.value })}
+                    className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2 py-1 text-[12px] outline-none"
+                  >
+                    <option value="active">active</option>
+                    <option value="paused">paused</option>
+                    <option value="archived">archived</option>
+                  </select>
+                )}
+              </div>
+            </div>
+
             <input
-              id="prj-code"
               type="text"
-              required
-              placeholder="PRJ-01"
-              value={form.code}
-              onChange={(e) => setForm({ ...form, code: e.target.value })}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="prj-name" className="block text-sm">Nama Project</label>
-            <input
-              id="prj-name"
-              type="text"
-              required
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="prj-rate" className="block text-sm">Tarif per Jam</label>
-            <input
-              id="prj-rate"
-              type="number"
-              min="0"
-              step="any"
-              required
-              value={form.hourly_rate}
-              onChange={(e) => setForm({ ...form, hourly_rate: e.target.value })}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="prj-budget" className="block text-sm">Budget Jam (opsional)</label>
-            <input
-              id="prj-budget"
-              type="number"
-              min="0"
-              step="any"
-              placeholder="20"
-              value={form.budget_hours}
-              onChange={(e) => setForm({ ...form, budget_hours: e.target.value })}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="prj-currency" className="block text-sm">Mata Uang</label>
-            <select
-              id="prj-currency"
-              value={form.currency}
-              onChange={(e) => setForm({ ...form, currency: e.target.value })}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-            >
-              <option value="IDR">IDR</option>
-              <option value="USD">USD</option>
-            </select>
-          </div>
-
-          <div className="sm:col-span-2">
-            <label htmlFor="prj-repo" className="block text-sm">Path Repo Lokal (opsional)</label>
-            <input
-              id="prj-repo"
-              type="text"
-              placeholder="/home/rayhan/Windows-D/project/..."
-              value={form.repo_path}
-              onChange={(e) => setForm({ ...form, repo_path: e.target.value })}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label htmlFor="prj-desc" className="block text-sm">Deskripsi Singkat</label>
-            <input
-              id="prj-desc"
-              type="text"
+              placeholder="Deskripsi singkat (opsional)"
+              aria-label="Deskripsi singkat"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
+              className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-2 text-[13px] outline-none focus:border-[var(--taste-blue)]"
             />
-          </div>
 
-          <div>
-            <label htmlFor="prj-status" className="block text-sm">Status</label>
-            <select
-              id="prj-status"
-              value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value })}
-              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
-            >
-              <option value="active">active</option>
-              <option value="paused">paused</option>
-              <option value="archived">archived</option>
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="prj-color" className="block text-sm">Label Warna</label>
             <input
-              id="prj-color"
-              type="color"
-              value={form.color}
-              onChange={(e) => setForm({ ...form, color: e.target.value })}
-              className="mt-1 h-9 w-20 border border-neutral-300 p-1"
+              type="text"
+              placeholder="Path repo lokal (opsional)"
+              aria-label="Path repo lokal"
+              value={form.repo_path}
+              onChange={(e) => setForm({ ...form, repo_path: e.target.value })}
+              className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-2 font-mono text-[12px] outline-none focus:border-[var(--taste-blue)]"
             />
-          </div>
+
+            <div className="flex items-center justify-between rounded-[8px] bg-[var(--taste-surface)] px-3 py-2 text-[12px] text-[var(--taste-ink-soft)]">
+              <span>Estimasi total</span>
+              <b className="text-[13px] font-semibold text-[var(--taste-ink)] tabular-nums">
+                {formatMoney(estTotal, form.currency)}
+              </b>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[var(--taste-ink)] hover:bg-[var(--taste-surface)]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-[8px] bg-[var(--taste-ink)] px-3.5 py-1.5 text-[13px] font-medium text-white hover:bg-[#2e2e2e] disabled:opacity-50"
+              >
+                {saving ? 'Menyimpan...' : 'Simpan'}
+              </button>
+            </div>
+          </form>
         </div>
-
-        {error && (
-          <p role="alert" className="text-sm text-red-700">{error}</p>
-        )}
-
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="border border-neutral-900 bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50"
-          >
-            {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Tambah Project'}
-          </button>
-          {editingId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="border border-neutral-300 px-4 py-2 text-sm"
-            >
-              Batal
-            </button>
-          )}
-        </div>
-      </form>
-
-      <div>
-        <h2 className="text-sm font-semibold">Daftar Project ({projects.length})</h2>
-        {loading ? (
-          <p className="mt-2 text-sm text-neutral-600">Memuat...</p>
-        ) : projects.length === 0 ? (
-          <p className="mt-2 text-sm text-neutral-600">Belum ada project.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-neutral-300 border border-neutral-300">
-            {projects.map((p) => (
-              <li key={p.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-sm">
-                    <span
-                      className="inline-block h-3 w-3 border border-neutral-300"
-                      style={{ backgroundColor: p.color }}
-                      aria-hidden="true"
-                    />
-                    <span className="font-semibold">{p.code}</span>
-                    <span>{p.name}</span>
-                    <span className="text-xs text-neutral-600">[{p.status}]</span>
-                  </div>
-                  <p className="text-sm text-neutral-700">
-                    {formatRate(p.hourly_rate, p.currency)}
-                    {p.budget_hours > 0 ? ` | Budget: ${Number(p.used_hours || 0).toFixed(1)}j / ${p.budget_hours}j` : ''}
-                    {p.repo_path ? ` | ${p.repo_path}` : ''}
-                  </p>
-                  {p.description && (
-                    <p className="text-xs text-neutral-600">{p.description}</p>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap gap-2 text-sm">
-                  <button
-                    type="button"
-                    onClick={() => handleEdit(p)}
-                    className="border border-neutral-300 px-3 py-1"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleArchiveToggle(p)}
-                    className="border border-neutral-300 px-3 py-1"
-                  >
-                    {p.status === 'archived' ? 'Aktifkan' : 'Arsipkan'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(p)}
-                    className="border border-neutral-300 px-3 py-1 text-red-700"
-                  >
-                    Hapus
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      )}
     </section>
   )
 }

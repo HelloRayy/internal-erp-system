@@ -16,7 +16,7 @@ const TAG_STYLES = {
   design: 'bg-[#dcfce7] text-[#166534]',
 }
 
-export default function TimerPage() {
+export default function TimerPage({ searchQuery = '' }) {
   const [activeSession, setActiveSession] = useState(null)
   const [schedules, setSchedules] = useState([])
   const [nowMs, setNowMs] = useState(Date.now())
@@ -50,12 +50,32 @@ export default function TimerPage() {
 
   useEffect(() => {
     const tick = setInterval(() => setNowMs(Date.now()), 1000)
-    return () => clearInterval(tick)
+    const q = searchQuery.trim().toLowerCase()
+  const visibleSchedules = q
+    ? schedules.filter(
+        (s) =>
+          s.title.toLowerCase().includes(q) ||
+          (s.project_code || '').toLowerCase().includes(q) ||
+          (s.tag || '').toLowerCase().includes(q),
+      )
+    : schedules
+
+  return () => clearInterval(tick)
   }, [])
 
   useEffect(() => {
     const poll = setInterval(() => load(false), 10000)
-    return () => clearInterval(poll)
+    const q = searchQuery.trim().toLowerCase()
+  const visibleSchedules = q
+    ? schedules.filter(
+        (s) =>
+          s.title.toLowerCase().includes(q) ||
+          (s.project_code || '').toLowerCase().includes(q) ||
+          (s.tag || '').toLowerCase().includes(q),
+      )
+    : schedules
+
+  return () => clearInterval(poll)
   }, [])
 
   async function handleClockIn(item) {
@@ -103,6 +123,16 @@ export default function TimerPage() {
   const liveIdleSeconds = activeSession
     ? Math.max(0, Math.floor((nowMs - new Date(activeSession.last_activity_at).getTime()) / 1000))
     : 0
+
+  const q = searchQuery.trim().toLowerCase()
+  const visibleSchedules = q
+    ? schedules.filter(
+        (s) =>
+          s.title.toLowerCase().includes(q) ||
+          (s.project_code || '').toLowerCase().includes(q) ||
+          (s.tag || '').toLowerCase().includes(q),
+      )
+    : schedules
 
   return (
     <section className="space-y-8">
@@ -194,22 +224,32 @@ export default function TimerPage() {
 
       <div className="space-y-3">
         <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
-          Tugas Hari Ini ({schedules.length})
+          Tugas Hari Ini ({visibleSchedules.length})
         </h2>
 
         {loading ? (
           <p className="text-[13px] text-[var(--taste-ink-soft)]">Memuat...</p>
-        ) : schedules.length === 0 ? (
+        ) : visibleSchedules.length === 0 ? (
           <div className="rounded-[12px] border border-[var(--taste-line)] p-5 text-[13px] text-[var(--taste-ink-soft)]">
             Belum ada tugas hari ini. Tambah dari menu Schedule atau `/bos`.
           </div>
         ) : (
           <ul className="divide-y divide-[var(--taste-line)] overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
-            {schedules.map((item, idx) => {
+            {visibleSchedules.map((item, idx) => {
               const tag = item.tag || 'feature'
               const tagClass = TAG_STYLES[tag] || 'bg-[#f3f4f6] text-[#374151]'
               const canStart = !activeSession && item.status !== 'done' && item.status !== 'skipped'
-              return (
+              const q = searchQuery.trim().toLowerCase()
+  const visibleSchedules = q
+    ? schedules.filter(
+        (s) =>
+          s.title.toLowerCase().includes(q) ||
+          (s.project_code || '').toLowerCase().includes(q) ||
+          (s.tag || '').toLowerCase().includes(q),
+      )
+    : schedules
+
+  return (
                 <li
                   key={item.id}
                   className="flex flex-col gap-3 px-4 py-3 transition-colors duration-150 hover:bg-[var(--taste-surface)] sm:flex-row sm:items-center sm:justify-between"
