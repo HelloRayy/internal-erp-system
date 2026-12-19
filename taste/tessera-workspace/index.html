@@ -547,6 +547,53 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
   </form>
 </template>
 
+<template id="project-card" data-name="ProjectCard · capacity & CTA" data-w="360">
+  <style>
+    :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
+    .card {
+      background:
+        radial-gradient(circle at 1px 1px, #e5e7eb 1px, transparent 0) right top / 8px 8px no-repeat,
+        var(--taste-ground);
+      border: 1px solid var(--taste-line);
+      border-radius: var(--taste-radius-lg);
+      padding: 16px; display: grid; gap: 12px;
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .code { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--taste-ink-soft); background: var(--taste-surface); padding: 3px 8px; border-radius: 99px; }
+    .dot { width: 7px; height: 7px; border-radius: 99px; background: var(--taste-blue); }
+    .rate { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+    .meta { font-size: 12px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .track { height: 8px; padding: 1.5px; border-radius: 99px; background: repeating-linear-gradient(-45deg, #f3f4f6, #f3f4f6 4px, #e5e7eb 4px, #e5e7eb 6px); }
+    .fill { height: 100%; width: 34%; border-radius: 99px; background: var(--taste-blue); }
+    .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-top: 1px solid var(--taste-line); padding-top: 10px; }
+    button {
+      font: 500 12px var(--taste-sans); border-radius: var(--taste-radius); padding: 6px 12px; cursor: pointer;
+      border: 1px solid var(--taste-line); background: #fff; color: var(--taste-ink);
+      transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease);
+    }
+    button:hover { background: var(--taste-surface); }
+    button.primary { background: var(--taste-ink); border-color: var(--taste-ink); color: #fff; }
+    button.primary:hover { background: #2e2e2e; }
+    button:active { transform: scale(0.97); }
+  </style>
+  <div class="card">
+    <div class="top">
+      <span class="code"><span class="dot"></span>ERP-01</span>
+      <span class="rate">Rp 250.000/jam</span>
+    </div>
+    <div>
+      <div class="name">Internal ERP Core Engine</div>
+      <div class="meta">Terpakai 6,8j dari 20j (34%)</div>
+    </div>
+    <div class="track"><div class="fill"></div></div>
+    <div class="foot">
+      <button type="button">Laporan</button>
+      <button type="button" class="primary">Clock-in</button>
+    </div>
+  </div>
+</template>
+
 <script>
   taste.setup('tabs', (root) => {
     const btns = Array.from(root.querySelectorAll('button'));

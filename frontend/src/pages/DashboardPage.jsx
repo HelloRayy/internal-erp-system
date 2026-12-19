@@ -326,56 +326,80 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate }) {
             Tidak ada project aktif yang cocok.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {filteredProjects.map((p) => {
               const hasBudget = p.budget_hours > 0
-              const pct = hasBudget ? Math.min(100, Math.round(((p.used_hours || 0) / p.budget_hours) * 100)) : 0
+              const used = Number(p.used_hours || 0)
+              const pct = hasBudget ? Math.min(100, Math.round((used / p.budget_hours) * 100)) : 0
+              const isCurrent = activeSession?.project_id === p.id
               return (
                 <div
                   key={p.id}
-                  className="flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-4"
+                  className="taste-dotted flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: p.color || '#2563eb' }}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate text-[13px] font-semibold text-[var(--taste-ink)]">
-                          {p.code} · {p.name}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[12px] text-[var(--taste-ink-soft)] tabular-nums">
-                        {formatRate(p.hourly_rate, p.currency)}
-                        {hasBudget ? ` · ${Number(p.used_hours || 0).toFixed(1)}j / ${p.budget_hours}j (${pct}%)` : ''}
-                      </p>
-                    </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--taste-surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--taste-ink-soft)]">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: p.color || '#2563eb' }}
+                        aria-hidden="true"
+                      />
+                      {p.code}
+                    </span>
+                    <span className="text-[12px] font-semibold text-[var(--taste-ink)] tabular-nums">
+                      {formatRate(p.hourly_rate, p.currency)}
+                    </span>
+                  </div>
 
-                    {!activeSession && (
+                  <div>
+                    <p className="truncate text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+                      {p.name}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-[var(--taste-ink-soft)] tabular-nums">
+                      {hasBudget
+                        ? `Terpakai ${used.toFixed(1)}j dari ${p.budget_hours}j (${pct}%)`
+                        : `Tercatat ${used.toFixed(1)}j · belum ada batas budget`}
+                    </p>
+                  </div>
+
+                  <div className="taste-hatched h-2 rounded-full p-0.5">
+                    <div
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${hasBudget ? Math.max(pct > 0 ? 4 : 0, pct) : used > 0 ? 18 : 0}%`,
+                        backgroundColor: p.color || '#2563eb',
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 border-t border-[var(--taste-line)] pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('reports')}
+                      className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
+                    >
+                      Laporan
+                    </button>
+
+                    {isCurrent ? (
                       <button
                         type="button"
-                        disabled={busy}
+                        onClick={() => onNavigate('timer')}
+                        className="rounded-full bg-[var(--taste-green-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--taste-green)]"
+                      >
+                        Shift aktif
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy || Boolean(activeSession)}
                         onClick={() => handleClockIn(p.id)}
-                        className="shrink-0 rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink)] transition-colors hover:bg-[var(--taste-surface)] active:scale-[0.97] disabled:opacity-50"
+                        className="rounded-[8px] border border-[var(--taste-ink)] bg-[var(--taste-ink)] px-3 py-1 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         Clock-in
                       </button>
                     )}
                   </div>
-
-                  {hasBudget && (
-                    <div className="taste-hatched h-2.5 rounded-full p-0.5">
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${Math.max(pct > 0 ? 4 : 0, pct)}%`,
-                          backgroundColor: p.color || '#2563eb',
-                        }}
-                      />
-                    </div>
-                  )}
                 </div>
               )
             })}
