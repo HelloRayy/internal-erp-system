@@ -310,7 +310,7 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
         <button
           type="button"
           onClick={() => setBriefOpen(true)}
-          className="flex w-full items-center justify-between gap-4 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] px-4 py-3.5 text-left transition-colors duration-150 hover:bg-[var(--taste-surface)]"
+          className="taste-card-hover flex w-full items-center justify-between gap-4 rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] px-4 py-3.5 text-left hover:bg-[#fafafa]"
         >
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[8px] bg-[#dbeafe] text-[#1d4ed8]">

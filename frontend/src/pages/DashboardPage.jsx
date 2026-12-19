@@ -149,7 +149,7 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
             tabIndex={0}
             onClick={() => onNavigate('timer')}
             onKeyDown={(e) => e.key === 'Enter' && onNavigate('timer')}
-            className="relative flex w-full max-w-[380px] cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] px-3.5 py-2.5 pb-3 transition-colors duration-150 hover:bg-[var(--taste-surface)]"
+            className="taste-card-hover relative flex w-full max-w-[380px] cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] px-3.5 py-2.5 pb-3 hover:bg-[#fafafa]"
             title="Buka halaman Timer"
           >
             <div className="flex min-w-0 items-center gap-2.5">
@@ -307,7 +307,7 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
                   tabIndex={0}
                   onClick={() => onOpenProject?.(p.id)}
                   onKeyDown={(e) => e.key === 'Enter' && onOpenProject?.(p.id)}
-                  className="taste-dotted flex min-h-[220px] cursor-pointer flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4 transition-colors duration-150 hover:border-[#d4d4d4]"
+                  className="taste-dotted taste-card-hover flex min-h-[220px] cursor-pointer flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4"
                 >
                   <div className="space-y-1.5">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--taste-ink-soft)]">

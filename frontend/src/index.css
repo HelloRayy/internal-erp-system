@@ -25,6 +25,28 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+:where(button, a, select, input, textarea, [role="button"]):focus {
+  outline: none;
+}
+
+:where(button, a, select, input, textarea, [role="button"]):focus-visible {
+  outline: 2px solid rgba(37, 99, 235, 0.28);
+  outline-offset: 2px;
+}
+
+.taste-card-hover {
+  transition:
+    border-color 150ms var(--taste-ease),
+    box-shadow 150ms var(--taste-ease),
+    background-color 150ms var(--taste-ease),
+    transform 150ms var(--taste-ease);
+}
+
+.taste-card-hover:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
 .taste-dotted {
   background-color: var(--taste-ground);
   background-image:

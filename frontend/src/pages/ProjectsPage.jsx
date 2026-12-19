@@ -213,7 +213,7 @@ export default function ProjectsPage({ searchQuery = '', onOpenProject }) {
             return (
               <div
                 key={p.id}
-                className="taste-dotted flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4 transition-colors hover:border-[#d4d4d4]"
+                className="taste-dotted taste-card-hover flex flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <button
