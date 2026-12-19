@@ -460,55 +460,6 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
           </span>
         </div>
 
-        <form
-          onSubmit={handleAddCheckpoint}
-          className="space-y-2.5 rounded-[12px] border border-[var(--taste-line)] bg-white p-3.5 transition-colors focus-within:border-[var(--taste-blue)]"
-        >
-          <input
-            type="text"
-            required
-            placeholder="Tulis checkpoint baru..."
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            className="w-full bg-transparent text-[14px] font-medium text-[var(--taste-ink)] outline-none placeholder:font-normal placeholder:text-[var(--taste-ink-muted)]"
-          />
-          <input
-            type="text"
-            placeholder="Brief singkat / kriteria selesai (opsional)"
-            value={newBrief}
-            onChange={(e) => setNewBrief(e.target.value)}
-            className="w-full bg-transparent text-[12px] text-[var(--taste-ink-soft)] outline-none placeholder:text-[var(--taste-ink-muted)]"
-          />
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--taste-line)] pt-2.5">
-            <div className="flex flex-wrap gap-1.5">
-              {['feature', 'bugfix', 'refactor', 'docs', 'ops', 'design'].map((tagOpt) => {
-                const active = newTag === tagOpt
-                return (
-                  <button
-                    key={tagOpt}
-                    type="button"
-                    onClick={() => setNewTag(tagOpt)}
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-                      active
-                        ? 'bg-[var(--taste-ink)] text-white'
-                        : 'bg-[var(--taste-surface)] text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
-                    }`}
-                  >
-                    {tagOpt}
-                  </button>
-                )
-              })}
-            </div>
-            <button
-              type="submit"
-              disabled={busy || !newTitle.trim()}
-              className="rounded-[8px] bg-[var(--taste-ink)] px-3 py-1 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              + Tambah
-            </button>
-          </div>
-        </form>
-
         {visibleCheckpoints.length === 0 ? (
           <p className="py-4 text-[13px] text-[var(--taste-ink-muted)]">
             Belum ada checkpoint di tab ini.
@@ -633,6 +584,57 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
           </button>
         )}
       </footer>
+      {/* Floating chat-style checkpoint composer */}
+      <form
+        onSubmit={handleAddCheckpoint}
+        className="sticky bottom-4 z-20 space-y-2 rounded-[14px] border border-[var(--taste-line)] bg-white/95 p-3 shadow-[0_8px_24px_rgba(0,0,0,0.06)] backdrop-blur-sm transition-colors focus-within:border-[var(--taste-blue)]"
+      >
+        <input
+          type="text"
+          required
+          placeholder="Tulis checkpoint baru... (Enter untuk kirim)"
+          value={newTitle}
+          onChange={(e) => setNewTitle(e.target.value)}
+          className="w-full bg-transparent px-1 text-[14px] font-medium text-[var(--taste-ink)] outline-none placeholder:font-normal placeholder:text-[var(--taste-ink-muted)]"
+        />
+        {newTitle.trim().length > 0 && (
+          <input
+            type="text"
+            placeholder="Brief singkat / kriteria selesai (opsional)"
+            value={newBrief}
+            onChange={(e) => setNewBrief(e.target.value)}
+            className="w-full bg-transparent px-1 text-[12px] text-[var(--taste-ink-soft)] outline-none placeholder:text-[var(--taste-ink-muted)]"
+          />
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--taste-line)] pt-2">
+          <div className="flex flex-wrap gap-1">
+            {['feature', 'bugfix', 'refactor', 'docs', 'ops', 'design'].map((tagOpt) => {
+              const active = newTag === tagOpt
+              return (
+                <button
+                  key={tagOpt}
+                  type="button"
+                  onClick={() => setNewTag(tagOpt)}
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                    active
+                      ? 'bg-[var(--taste-ink)] text-white'
+                      : 'bg-[var(--taste-surface)] text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
+                  }`}
+                >
+                  {tagOpt}
+                </button>
+              )
+            })}
+          </div>
+          <button
+            type="submit"
+            disabled={busy || !newTitle.trim()}
+            className="rounded-[8px] bg-[var(--taste-ink)] px-3 py-1 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            + Kirim
+          </button>
+        </div>
+      </form>
     </article>
   )
 }
