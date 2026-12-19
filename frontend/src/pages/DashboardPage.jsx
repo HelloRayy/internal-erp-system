@@ -274,183 +274,161 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="space-y-3 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
-                Tugas Hari Ini ({filteredSchedules.length})
-              </h2>
-              <span className="rounded-full bg-[var(--taste-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--taste-ink-soft)] tabular-nums">
-                {plannedCount} planned · {inProgressCount} active · {doneCount} done
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('schedule')}
-              className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
-            >
-              Kelola Schedule
-            </button>
-          </div>
-
-          {loading ? (
-            <p className="text-[13px] text-[var(--taste-ink-soft)]">Memuat...</p>
-          ) : filteredSchedules.length === 0 ? (
-            <div className="rounded-[12px] border border-[var(--taste-line)] p-4 text-[13px] text-[var(--taste-ink-soft)]">
-              Belum ada tugas untuk hari ini.
-            </div>
-          ) : (
-            <ul className="divide-y divide-[var(--taste-line)] overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
-              {filteredSchedules.map((s, idx) => {
-                const tag = s.tag || 'feature'
-                const tagClass = TAG_STYLES[tag] || 'bg-[#f3f4f6] text-[#374151]'
-                const canStart = !activeSession && s.status !== 'done' && s.status !== 'skipped'
-                return (
-                  <li
-                    key={s.id}
-                    className="flex flex-col gap-2.5 px-4 py-3 transition-colors duration-150 hover:bg-[var(--taste-surface)] sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-[var(--taste-line)] text-[11px] font-semibold tabular-nums text-[var(--taste-ink)]"
-                        style={{ borderTopColor: s.project_color || '#2563eb' }}
-                      >
-                        {idx + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-[13px] font-medium text-[var(--taste-ink)]">
-                          {s.title}
-                        </p>
-                        <p className="text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
-                          {s.project_code} · {s.target_minutes} menit · {s.status}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${tagClass}`}>
-                        {tag}
-                      </span>
-                      {canStart && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleClockIn(s.project_id, s.id, s.standup_note)}
-                          className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink)] transition-colors hover:border-[#d4d4d4] active:scale-[0.97] disabled:opacity-50"
-                        >
-                          Clock-in
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+            Project Aktif ({filteredProjects.length})
+          </h2>
+          <button
+            type="button"
+            onClick={() => onNavigate('projects')}
+            className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
+          >
+            Kelola Projects
+          </button>
         </div>
 
-        <div className="space-y-3 lg:col-span-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
-              Project Aktif ({filteredProjects.length})
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavigate('projects')}
-              className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
-            >
-              Kelola Projects
-            </button>
+        {loading ? (
+          <p className="text-[13px] text-[var(--taste-ink-soft)]">Memuat...</p>
+        ) : filteredProjects.length === 0 ? (
+          <div className="rounded-[12px] border border-[var(--taste-line)] p-4 text-[13px] text-[var(--taste-ink-soft)]">
+            Tidak ada project aktif yang cocok.
           </div>
-
-          {loading ? (
-            <p className="text-[13px] text-[var(--taste-ink-soft)]">Memuat...</p>
-          ) : filteredProjects.length === 0 ? (
-            <div className="rounded-[12px] border border-[var(--taste-line)] p-4 text-[13px] text-[var(--taste-ink-soft)]">
-              Tidak ada project aktif yang cocok.
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {filteredProjects.map((p) => {
-                const hasBudget = p.budget_hours > 0
-                const used = Number(p.used_hours || 0)
-                const pct = hasBudget ? Math.min(100, Math.round((used / p.budget_hours) * 100)) : 0
-                const isCurrent = activeSession?.project_id === p.id
-                return (
-                  <div
-                    key={p.id}
-                    className="taste-dotted flex flex-col gap-2.5 rounded-[12px] border border-[var(--taste-line)] p-3.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--taste-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--taste-ink-soft)]">
-                        <span
-                          className="h-2 w-2 rounded-full"
-                          style={{ backgroundColor: p.color || '#2563eb' }}
-                          aria-hidden="true"
-                        />
-                        {p.code}
-                      </span>
-                      <span className="text-[12px] font-semibold text-[var(--taste-ink)] tabular-nums">
-                        {formatRate(p.hourly_rate, p.currency)}
-                      </span>
-                    </div>
-
-                    <div>
-                      <p className="truncate text-[13px] font-semibold text-[var(--taste-ink)]">
-                        {p.name}
-                      </p>
-                      <p className="mt-0.5 text-[11px] text-[var(--taste-ink-soft)] tabular-nums">
-                        {hasBudget
-                          ? `Terpakai ${used.toFixed(1)}j / ${p.budget_hours}j (${pct}%)`
-                          : `Tercatat ${used.toFixed(1)}j`}
-                      </p>
-                    </div>
-
-                    <div className="taste-hatched h-2 rounded-full p-0.5">
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${hasBudget ? Math.max(pct > 0 ? 4 : 0, pct) : used > 0 ? 18 : 0}%`,
-                          backgroundColor: p.color || '#2563eb',
-                        }}
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {filteredProjects.map((p) => {
+              const hasBudget = p.budget_hours > 0
+              const used = Number(p.used_hours || 0)
+              const isCurrent = activeSession?.project_id === p.id
+              return (
+                <div
+                  key={p.id}
+                  className="taste-dotted flex min-h-[220px] flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4"
+                >
+                  <div className="space-y-1.5">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--taste-ink-soft)]">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: p.color || '#2563eb' }}
+                        aria-hidden="true"
                       />
+                      {p.code}
+                    </span>
+                    <p className="line-clamp-2 text-[14px] leading-[18px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+                      {p.name}
+                    </p>
+                  </div>
+
+                  <div className="space-y-0.5">
+                    <div className="text-[28px] leading-[32px] font-semibold tracking-[-0.03em] text-[var(--taste-ink)] tabular-nums">
+                      {used.toFixed(1)}j
                     </div>
+                    <p className="text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
+                      {hasBudget ? `dari ${p.budget_hours}j budget` : 'tanpa batas budget'}
+                    </p>
+                    <p className="text-[12px] font-medium text-[var(--taste-ink-soft)] tabular-nums">
+                      {formatRate(p.hourly_rate, p.currency)}
+                    </p>
+                  </div>
 
-                    <div className="flex items-center justify-between gap-2 border-t border-[var(--taste-line)] pt-2">
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('reports')}
-                        className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
-                      >
-                        Laporan
-                      </button>
+                  {isCurrent ? (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('timer')}
+                      className="w-full rounded-[8px] bg-[var(--taste-green-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--taste-green)]"
+                    >
+                      Shift aktif
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy || Boolean(activeSession)}
+                      onClick={() => handleClockIn(p.id)}
+                      className="w-full rounded-[8px] bg-[var(--taste-ink)] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Clock-in
+                    </button>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
 
-                      {isCurrent ? (
-                        <button
-                          type="button"
-                          onClick={() => onNavigate('timer')}
-                          className="rounded-full bg-[var(--taste-green-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--taste-green)]"
-                        >
-                          Shift aktif
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={busy || Boolean(activeSession)}
-                          onClick={() => handleClockIn(p.id)}
-                          className="rounded-[8px] border border-[var(--taste-ink)] bg-[var(--taste-ink)] px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          Clock-in
-                        </button>
-                      )}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+              Tugas Hari Ini ({filteredSchedules.length})
+            </h2>
+            <span className="rounded-full bg-[var(--taste-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--taste-ink-soft)] tabular-nums">
+              {plannedCount} planned · {inProgressCount} active · {doneCount} done
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('schedule')}
+            className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
+          >
+            Kelola Schedule
+          </button>
+        </div>
+
+        {loading ? (
+          <p className="text-[13px] text-[var(--taste-ink-soft)]">Memuat...</p>
+        ) : filteredSchedules.length === 0 ? (
+          <div className="rounded-[12px] border border-[var(--taste-line)] p-4 text-[13px] text-[var(--taste-ink-soft)]">
+            Belum ada tugas untuk hari ini.
+          </div>
+        ) : (
+          <ul className="divide-y divide-[var(--taste-line)] overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
+            {filteredSchedules.map((s, idx) => {
+              const tag = s.tag || 'feature'
+              const tagClass = TAG_STYLES[tag] || 'bg-[#f3f4f6] text-[#374151]'
+              const canStart = !activeSession && s.status !== 'done' && s.status !== 'skipped'
+              return (
+                <li
+                  key={s.id}
+                  className="flex flex-col gap-2.5 px-4 py-3 transition-colors duration-150 hover:bg-[var(--taste-surface)] sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-[var(--taste-line)] text-[11px] font-semibold tabular-nums text-[var(--taste-ink)]"
+                      style={{ borderTopColor: s.project_color || '#2563eb' }}
+                    >
+                      {idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-medium text-[var(--taste-ink)]">
+                        {s.title}
+                      </p>
+                      <p className="text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
+                        {s.project_code} · {s.target_minutes} menit · {s.status}
+                      </p>
                     </div>
                   </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${tagClass}`}>
+                      {tag}
+                    </span>
+                    {canStart && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleClockIn(s.project_id, s.id, s.standup_note)}
+                        className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink)] transition-colors hover:border-[#d4d4d4] active:scale-[0.97] disabled:opacity-50"
+                      >
+                        Clock-in
+                      </button>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </div>
     </section>
   )

@@ -583,27 +583,44 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
   </div>
 </template>
 
-<template id="project-card-b" data-group="ProjectCard · 3 Opsi" data-name="Opsi B · metric focus" data-w="320">
+<template id="project-card-b" data-group="ProjectCard · 3 Opsi" data-name="Opsi B · portrait metric focus" data-w="220" data-h="270">
   <style>
-    :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
+    :host { display: block; height: 100%; font-family: var(--taste-sans); color: var(--taste-ink); }
     .card {
-      background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg);
-      padding: 16px; display: grid; gap: 10px;
+      height: 100%; box-sizing: border-box;
+      background:
+        radial-gradient(circle at 1px 1px, #e5e7eb 1px, transparent 0) right top / 8px 8px no-repeat,
+        var(--taste-ground);
+      border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg);
+      padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
     }
-    .top { display: flex; justify-content: space-between; align-items: center; }
-    .title { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: var(--taste-ink-soft); }
+    .head { display: grid; gap: 6px; }
+    .code { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--taste-ink-soft); }
     .dot { width: 8px; height: 8px; border-radius: 99px; background: var(--taste-blue); }
-    .num { font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-    .num span { font-size: 13px; font-weight: 400; color: var(--taste-ink-muted); letter-spacing: 0; margin-left: 4px; }
-    .foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--taste-ink-soft); }
-    button { font: 500 12px var(--taste-sans); color: #fff; background: var(--taste-ink); border: 0; border-radius: var(--taste-radius); padding: 5px 12px; cursor: pointer; }
+    .name { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; line-height: 18px; }
+    .mid { display: grid; gap: 4px; }
+    .num { font-size: 32px; line-height: 36px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .sub { font-size: 12px; color: var(--taste-ink-muted); font-variant-numeric: tabular-nums; }
+    .rate { font-size: 12px; font-weight: 500; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+    button {
+      width: 100%; font: 500 12px var(--taste-sans); color: #fff; background: var(--taste-ink);
+      border: 0; border-radius: var(--taste-radius); padding: 8px 12px; cursor: pointer;
+      transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease);
+    }
+    button:hover { background: #2e2e2e; }
+    button:active { transform: scale(0.97); }
   </style>
   <div class="card">
-    <div class="top">
-      <div class="title"><span class="dot"></span>ERP-01 · Core Engine</div>
+    <div class="head">
+      <span class="code"><span class="dot"></span>ERP-01</span>
+      <div class="name">Internal ERP Core Engine</div>
     </div>
-    <div class="num">6,8j<span>/ 20j budget</span></div>
-    <div class="foot"><span>Rp 250.000/jam</span><button type="button">Clock-in</button></div>
+    <div class="mid">
+      <div class="num">6,8j</div>
+      <div class="sub">dari 20j budget</div>
+      <div class="rate">Rp 250.000/jam</div>
+    </div>
+    <button type="button">Clock-in</button>
   </div>
 </template>
 
