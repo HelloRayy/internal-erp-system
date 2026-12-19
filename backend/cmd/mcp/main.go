@@ -193,6 +193,38 @@ func toolsList() []toolDef {
 				},
 			},
 		},
+		{
+			Name:        "erp_get_active_session",
+			Description: "Cek apakah ada sesi kerja (shift) yang sedang aktif beserta durasi dan estimasi pendapatan.",
+			InputSchema: map[string]any{
+				"type":       "object",
+				"properties": map[string]any{},
+			},
+		},
+		{
+			Name:        "erp_clock_in",
+			Description: "Mulai shift kerja (Clock-in) untuk project dan task tertentu. Watcher file/git otomatis berjalan.",
+			InputSchema: map[string]any{
+				"type":     "object",
+				"required": []string{"project_id"},
+				"properties": map[string]any{
+					"project_id":   map[string]any{"type": "integer", "description": "ID project target."},
+					"schedule_id":  map[string]any{"type": "integer", "description": "ID task jadwal (opsional)."},
+					"standup_note": map[string]any{"type": "string", "description": "Catatan standup singkat (opsional)."},
+				},
+			},
+		},
+		{
+			Name:        "erp_clock_out",
+			Description: "Akhiri shift kerja yang sedang aktif (Clock-out) beserta catatan hasil singkat.",
+			InputSchema: map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"closing_note":       map[string]any{"type": "string", "description": "Ringkasan hasil kerja (opsional)."},
+					"mark_schedule_done": map[string]any{"type": "boolean", "description": "Tandai task terkait sebagai done (default false)."},
+				},
+			},
+		},
 	}
 }
 
@@ -234,6 +266,15 @@ func (c *erpClient) callTool(name string, args map[string]any) (string, bool) {
 			}
 		}
 		return c.do(http.MethodPatch, fmt.Sprintf("/api/v1/schedules/%d", int64(idFloat)), payload)
+
+	case "erp_get_active_session":
+		return c.do(http.MethodGet, "/api/v1/sessions/active", nil)
+
+	case "erp_clock_in":
+		return c.do(http.MethodPost, "/api/v1/sessions/clock-in", args)
+
+	case "erp_clock_out":
+		return c.do(http.MethodPost, "/api/v1/sessions/clock-out", args)
 
 	default:
 		return fmt.Sprintf("tool tidak dikenal: %s", name), true

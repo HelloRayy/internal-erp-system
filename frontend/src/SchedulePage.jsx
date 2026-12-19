@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  clockIn,
   createSchedule,
   deleteSchedule,
   listProjects,
@@ -15,7 +16,7 @@ function todayISO() {
   return `${y}-${m}-${d}`
 }
 
-export default function SchedulePage() {
+export default function SchedulePage({ onClockIn }) {
   const [date, setDate] = useState(todayISO())
   const [projects, setProjects] = useState([])
   const [schedules, setSchedules] = useState([])
@@ -84,6 +85,24 @@ export default function SchedulePage() {
     try {
       await patchSchedule(item.id, { status })
       await loadAll(date)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleClockIn(item) {
+    setError('')
+    try {
+      await clockIn({
+        project_id: item.project_id,
+        schedule_id: item.id,
+        standup_note: item.standup_note || '',
+      })
+      if (onClockIn) {
+        onClockIn()
+      } else {
+        await loadAll(date)
+      }
     } catch (err) {
       setError(err.message)
     }
@@ -239,11 +258,11 @@ export default function SchedulePage() {
 
                   <button
                     type="button"
-                    disabled
-                    title="Tersedia di Fase 3"
-                    className="border border-neutral-300 px-3 py-1 text-neutral-500 disabled:opacity-60"
+                    onClick={() => handleClockIn(item)}
+                    disabled={item.status === 'done' || item.status === 'skipped'}
+                    className="border border-neutral-900 px-3 py-1 disabled:opacity-50"
                   >
-                    Clock-in (Fase 3)
+                    Clock-in
                   </button>
 
                   <button

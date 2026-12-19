@@ -5,11 +5,14 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
+	"time"
 
 	"internal-erp/backend/internal/auth"
 	"internal-erp/backend/internal/db"
 	"internal-erp/backend/internal/projects"
 	"internal-erp/backend/internal/schedules"
+	"internal-erp/backend/internal/sessions"
 )
 
 func main() {
@@ -42,9 +45,20 @@ func main() {
 		log.Fatalf("gagal memuat api token: %v", err)
 	}
 
+	idleTimeout := 10 * time.Minute
+	if raw := os.Getenv("IDLE_TIMEOUT_SECONDS"); raw != "" {
+		if sec, err := strconv.Atoi(raw); err == nil && sec > 0 {
+			idleTimeout = time.Duration(sec) * time.Second
+		}
+	}
+	tracker := sessions.NewTrackerManager(conn, idleTimeout)
+	tracker.ResumeActiveIfAny()
+	defer tracker.Stop()
+
 	authHandler := auth.NewHandler(conn, jwtSecret, apiToken)
 	projectHandler := projects.NewHandler(conn)
 	scheduleHandler := schedules.NewHandler(conn)
+	sessionHandler := sessions.NewHandler(conn, tracker)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
@@ -74,6 +88,11 @@ func main() {
 	mux.Handle("POST /api/v1/schedules", authHandler.RequireAuth(http.HandlerFunc(scheduleHandler.Create)))
 	mux.Handle("PATCH /api/v1/schedules/{id}", authHandler.RequireAuth(http.HandlerFunc(scheduleHandler.Patch)))
 	mux.Handle("DELETE /api/v1/schedules/{id}", authHandler.RequireAuth(http.HandlerFunc(scheduleHandler.Delete)))
+
+	mux.Handle("GET /api/v1/sessions/active", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.Active)))
+	mux.Handle("POST /api/v1/sessions/clock-in", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.ClockIn)))
+	mux.Handle("POST /api/v1/sessions/clock-out", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.ClockOut)))
+	mux.Handle("POST /api/v1/sessions/heartbeat", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.Heartbeat)))
 
 	addr := ":" + port
 	log.Printf("Backend Mini ERP jalan di http://localhost%s (db: %s)", addr, dbPath)

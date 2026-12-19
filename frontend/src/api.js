@@ -88,3 +88,21 @@ export function deleteSchedule(id) {
     method: 'DELETE',
   })
 }
+
+export function getActiveSession() {
+  return request('/api/v1/sessions/active')
+}
+
+export function clockIn(payload) {
+  return request('/api/v1/sessions/clock-in', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function clockOut(payload = {}) {
+  return request('/api/v1/sessions/clock-out', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
