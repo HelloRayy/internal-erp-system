@@ -649,71 +649,67 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
   </div>
 </template>
 
-<template id="checkpoint-timeline" data-name="CheckpointTimeline · step 1 -> 2 -> 3" data-w="560">
+<template id="checkpoint-timeline" data-name="CheckpointTimeline · read-only roadmap (1 -> 2 -> 3)" data-w="560">
   <style>
     :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
     .wrap { background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); padding: 20px; }
-    .step { display: flex; gap: 14px; position: relative; }
+    .step { display: flex; gap: 14px; }
     .rail { display: flex; flex-direction: column; align-items: center; width: 26px; flex-shrink: 0; }
     .badge {
       width: 26px; height: 26px; border-radius: 99px; border: 1.5px solid var(--taste-line);
       background: #fff; color: var(--taste-ink-soft); font: 600 12px/1 var(--taste-sans);
-      display: grid; place-items: center; cursor: pointer; z-index: 1; font-variant-numeric: tabular-nums;
-      transition: background 140ms var(--taste-ease), border-color 140ms var(--taste-ease), color 140ms var(--taste-ease);
+      display: grid; place-items: center; font-variant-numeric: tabular-nums;
     }
-    .badge.done { background: var(--taste-green); border-color: var(--taste-green); color: #fff; }
-    .badge.active { border-color: var(--taste-blue); color: var(--taste-blue); background: #eff6ff; }
+    .badge.done { background: var(--taste-green-bg); border-color: var(--taste-green); color: var(--taste-green); }
+    .badge.active { background: #eff6ff; border-color: var(--taste-blue); color: var(--taste-blue); }
     .line { width: 1.5px; flex: 1; min-height: 20px; background: var(--taste-line); margin: 4px 0; }
     .step:last-child .line { display: none; }
     .body { flex: 1; min-width: 0; padding-bottom: 18px; }
     .step:last-child .body { padding-bottom: 0; }
     .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .title { font-size: 14px; font-weight: 600; color: var(--taste-ink); }
-    .title.done { color: var(--taste-ink-muted); text-decoration: line-through; }
-    .right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .tag { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 99px; }
     .t-feat { background: #dbeafe; color: #1d4ed8; }
     .t-ref { background: #ffedd5; color: #c2410c; }
+    .st { font-size: 11px; font-weight: 500; color: var(--taste-ink-muted); }
+    .st.done { color: var(--taste-green); }
+    .st.active { color: var(--taste-blue); }
     .target { font-size: 13px; line-height: 19px; color: var(--taste-ink-soft); margin-top: 4px; }
     .meta { font-size: 11px; color: var(--taste-ink-muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
-    button.ci {
-      font: 500 11px var(--taste-sans); color: var(--taste-ink); background: #fff;
-      border: 1px solid var(--taste-line); border-radius: 6px; padding: 4px 9px; cursor: pointer;
-    }
-    button.ci:hover { background: var(--taste-surface); }
   </style>
   <div class="wrap">
     <div class="step">
-      <div class="rail"><button type="button" class="badge done" aria-label="CP 1 selesai">✓</button><div class="line"></div></div>
+      <div class="rail"><span class="badge done">1</span><div class="line"></div></div>
       <div class="body">
         <div class="head">
-          <span class="title done">Fondasi SQLite & Auth JWT</span>
-          <div class="right"><span class="tag t-feat">feature</span></div>
+          <span class="title">Fondasi SQLite & Auth JWT</span>
+          <div class="right"><span class="tag t-feat">feature</span><span class="st done">Selesai</span></div>
         </div>
         <div class="target">Target: Setup akun tunggal, login HttpOnly cookie, dan proteksi 401 endpoint.</div>
-        <div class="meta">60 menit · selesai</div>
+        <div class="meta">Estimasi 60 menit</div>
       </div>
     </div>
     <div class="step">
-      <div class="rail"><button type="button" class="badge active" aria-label="CP 2 aktif">2</button><div class="line"></div></div>
+      <div class="rail"><span class="badge active">2</span><div class="line"></div></div>
       <div class="body">
         <div class="head">
           <span class="title">Engine Clock-in/out & Watcher</span>
-          <div class="right"><span class="tag t-feat">feature</span><button type="button" class="ci">Clock-in</button></div>
+          <div class="right"><span class="tag t-feat">feature</span><span class="st active">Berjalan</span></div>
         </div>
         <div class="target">Target: Snapshot tarif tersimpan, file watcher jalan, dan auto-idle 10 menit lulus uji.</div>
-        <div class="meta">90 menit · sedang berjalan</div>
+        <div class="meta">Estimasi 90 menit</div>
       </div>
     </div>
     <div class="step">
-      <div class="rail"><button type="button" class="badge" aria-label="CP 3">3</button><div class="line"></div></div>
+      <div class="rail"><span class="badge">3</span><div class="line"></div></div>
       <div class="body">
         <div class="head">
           <span class="title">Laporan Project & Export CSV</span>
-          <div class="right"><span class="tag t-ref">refactor</span><button type="button" class="ci">Clock-in</button></div>
+          <div class="right"><span class="tag t-ref">refactor</span><span class="st">Rencana</span></div>
         </div>
         <div class="target">Target: Subtotal, bonus, expense, dan status invoice bisa di-export ke CSV/PDF.</div>
-        <div class="meta">60 menit · planned</div>
+        <div class="meta">Estimasi 60 menit</div>
       </div>
     </div>
   </div>
