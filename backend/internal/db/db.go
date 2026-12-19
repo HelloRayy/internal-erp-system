@@ -117,7 +117,33 @@ CREATE TABLE IF NOT EXISTS milestone_bonuses (
 	if _, err := conn.Exec(schema); err != nil {
 		return err
 	}
-	// Idempotent migration for existing databases created before mouse_clicks_count.
+	// Idempotent migrations for existing databases.
 	_, _ = conn.Exec(`ALTER TABLE activity_logs ADD COLUMN mouse_clicks_count INTEGER NOT NULL DEFAULT 0`)
+	_, _ = conn.Exec(`ALTER TABLE projects ADD COLUMN budget_hours REAL NOT NULL DEFAULT 0`)
+	_, _ = conn.Exec(`ALTER TABLE schedules ADD COLUMN tag TEXT NOT NULL DEFAULT 'feature'`)
+	_, _ = conn.Exec(`
+CREATE TABLE IF NOT EXISTS project_expenses (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	project_id INTEGER NOT NULL,
+	title TEXT NOT NULL,
+	amount REAL NOT NULL,
+	currency TEXT NOT NULL DEFAULT 'IDR',
+	incurred_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	note TEXT NOT NULL DEFAULT '',
+	FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS project_invoices (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	project_id INTEGER NOT NULL,
+	label TEXT NOT NULL,
+	period_from TEXT NOT NULL DEFAULT '',
+	period_to TEXT NOT NULL DEFAULT '',
+	total_amount REAL NOT NULL,
+	currency TEXT NOT NULL DEFAULT 'IDR',
+	status TEXT NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid', 'paid', 'locked')),
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+);
+`)
 	return nil
 }

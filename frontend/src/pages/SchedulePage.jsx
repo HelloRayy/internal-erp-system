@@ -27,6 +27,7 @@ export default function SchedulePage({ onClockIn }) {
   const [projectId, setProjectId] = useState('')
   const [title, setTitle] = useState('')
   const [targetMinutes, setTargetMinutes] = useState('60')
+  const [tag, setTag] = useState('feature')
   const [standupNote, setStandupNote] = useState('')
 
   async function loadAll(targetDate = date) {
@@ -66,12 +67,14 @@ export default function SchedulePage({ onClockIn }) {
         project_id: Number(projectId),
         title,
         target_minutes: Number(targetMinutes || 60),
+        tag,
         standup_note: standupNote,
         scheduled_date: date,
       })
       setTitle('')
       setStandupNote('')
       setTargetMinutes('60')
+      setTag('feature')
       await loadAll(date)
     } catch (err) {
       setError(err.message)
@@ -193,6 +196,23 @@ export default function SchedulePage({ onClockIn }) {
           </div>
 
           <div>
+            <label htmlFor="sch-tag" className="block text-sm">Kategori / Tag</label>
+            <select
+              id="sch-tag"
+              value={tag}
+              onChange={(e) => setTag(e.target.value)}
+              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
+            >
+              <option value="feature">feature</option>
+              <option value="bugfix">bugfix</option>
+              <option value="refactor">refactor</option>
+              <option value="docs">docs</option>
+              <option value="ops">ops</option>
+              <option value="design">design</option>
+            </select>
+          </div>
+
+          <div>
             <label htmlFor="sch-standup" className="block text-sm">Daily Standup Singkat</label>
             <input
               id="sch-standup"
@@ -235,7 +255,7 @@ export default function SchedulePage({ onClockIn }) {
                   <div className="text-sm">
                     <span className="font-semibold">{item.title}</span>{' '}
                     <span className="text-neutral-600">
-                      ({item.project_code} - {item.project_name}, {item.target_minutes} menit)
+                      [{item.tag || 'feature'}] ({item.project_code} - {item.project_name}, {item.target_minutes} menit)
                     </span>
                   </div>
                   {item.standup_note && (

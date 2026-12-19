@@ -19,6 +19,8 @@ type Project struct {
 	Description string    `json:"description"`
 	RepoPath    string    `json:"repo_path"`
 	HourlyRate  float64   `json:"hourly_rate"`
+	BudgetHours float64   `json:"budget_hours"`
+	UsedHours   float64   `json:"used_hours"`
 	Currency    string    `json:"currency"`
 	Color       string    `json:"color"`
 	Status      string    `json:"status"`
@@ -37,7 +39,8 @@ func NewHandler(db *sql.DB) *Handler {
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	statusFilter := strings.TrimSpace(r.URL.Query().Get("status"))
 
-	query := `SELECT id, code, name, description, repo_path, hourly_rate, currency, color, status, created_at, updated_at
+	query := `SELECT id, code, name, description, repo_path, hourly_rate, budget_hours, currency, color, status, created_at, updated_at,
+	                 COALESCE((SELECT SUM(active_seconds) FROM work_sessions WHERE project_id = projects.id AND ended_at IS NOT NULL), 0) / 3600.0
 	          FROM projects`
 	var args []any
 	if statusFilter != "" {
@@ -62,8 +65,8 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		var p Project
 		if err := rows.Scan(
 			&p.ID, &p.Code, &p.Name, &p.Description, &p.RepoPath,
-			&p.HourlyRate, &p.Currency, &p.Color, &p.Status,
-			&p.CreatedAt, &p.UpdatedAt,
+			&p.HourlyRate, &p.BudgetHours, &p.Currency, &p.Color, &p.Status,
+			&p.CreatedAt, &p.UpdatedAt, &p.UsedHours,
 		); err != nil {
 			httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membaca data project"})
 			return
@@ -100,6 +103,7 @@ type projectRequest struct {
 	Description string  `json:"description"`
 	RepoPath    string  `json:"repo_path"`
 	HourlyRate  float64 `json:"hourly_rate"`
+	BudgetHours float64 `json:"budget_hours"`
 	Currency    string  `json:"currency"`
 	Color       string  `json:"color"`
 	Status      string  `json:"status"`
@@ -124,8 +128,8 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "kode dan nama project wajib diisi"})
 		return
 	}
-	if req.HourlyRate < 0 {
-		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "tarif per jam tidak boleh negatif"})
+	if req.HourlyRate < 0 || req.BudgetHours < 0 {
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "tarif dan budget jam tidak boleh negatif"})
 		return
 	}
 	if req.Currency == "" {
@@ -148,9 +152,9 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
 	res, err := h.db.ExecContext(
 		r.Context(),
-		`INSERT INTO projects (code, name, description, repo_path, hourly_rate, currency, color, status)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		req.Code, req.Name, req.Description, req.RepoPath, req.HourlyRate, req.Currency, req.Color, req.Status,
+		`INSERT INTO projects (code, name, description, repo_path, hourly_rate, budget_hours, currency, color, status)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		req.Code, req.Name, req.Description, req.RepoPath, req.HourlyRate, req.BudgetHours, req.Currency, req.Color, req.Status,
 	)
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "unique") {
@@ -196,8 +200,8 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "kode dan nama project wajib diisi"})
 		return
 	}
-	if req.HourlyRate < 0 {
-		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "tarif per jam tidak boleh negatif"})
+	if req.HourlyRate < 0 || req.BudgetHours < 0 {
+		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "tarif dan budget jam tidak boleh negatif"})
 		return
 	}
 	if req.Currency == "" {
@@ -221,9 +225,9 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	res, err := h.db.ExecContext(
 		r.Context(),
 		`UPDATE projects
-		 SET code = ?, name = ?, description = ?, repo_path = ?, hourly_rate = ?, currency = ?, color = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+		 SET code = ?, name = ?, description = ?, repo_path = ?, hourly_rate = ?, budget_hours = ?, currency = ?, color = ?, status = ?, updated_at = CURRENT_TIMESTAMP
 		 WHERE id = ?`,
-		req.Code, req.Name, req.Description, req.RepoPath, req.HourlyRate, req.Currency, req.Color, req.Status, id,
+		req.Code, req.Name, req.Description, req.RepoPath, req.HourlyRate, req.BudgetHours, req.Currency, req.Color, req.Status, id,
 	)
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "unique") {
@@ -273,13 +277,14 @@ func (h *Handler) getByID(r *http.Request, id int64) (*Project, error) {
 	var p Project
 	err := h.db.QueryRowContext(
 		r.Context(),
-		`SELECT id, code, name, description, repo_path, hourly_rate, currency, color, status, created_at, updated_at
+		`SELECT id, code, name, description, repo_path, hourly_rate, budget_hours, currency, color, status, created_at, updated_at,
+		        COALESCE((SELECT SUM(active_seconds) FROM work_sessions WHERE project_id = projects.id AND ended_at IS NOT NULL), 0) / 3600.0
 		 FROM projects WHERE id = ?`,
 		id,
 	).Scan(
 		&p.ID, &p.Code, &p.Name, &p.Description, &p.RepoPath,
-		&p.HourlyRate, &p.Currency, &p.Color, &p.Status,
-		&p.CreatedAt, &p.UpdatedAt,
+		&p.HourlyRate, &p.BudgetHours, &p.Currency, &p.Color, &p.Status,
+		&p.CreatedAt, &p.UpdatedAt, &p.UsedHours,
 	)
 	if err != nil {
 		return nil, err

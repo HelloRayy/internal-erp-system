@@ -102,6 +102,11 @@ func main() {
 	mux.Handle("GET /api/v1/reports/projects/{id}", authHandler.RequireAuth(http.HandlerFunc(reportHandler.ProjectReport)))
 	mux.Handle("POST /api/v1/projects/{id}/bonuses", authHandler.RequireAuth(http.HandlerFunc(reportHandler.CreateBonus)))
 	mux.Handle("DELETE /api/v1/projects/{id}/bonuses/{bonusId}", authHandler.RequireAuth(http.HandlerFunc(reportHandler.DeleteBonus)))
+	mux.Handle("POST /api/v1/projects/{id}/expenses", authHandler.RequireAuth(http.HandlerFunc(reportHandler.CreateExpense)))
+	mux.Handle("DELETE /api/v1/projects/{id}/expenses/{expenseId}", authHandler.RequireAuth(http.HandlerFunc(reportHandler.DeleteExpense)))
+	mux.Handle("POST /api/v1/projects/{id}/invoices", authHandler.RequireAuth(http.HandlerFunc(reportHandler.CreateInvoice)))
+	mux.Handle("PATCH /api/v1/projects/{id}/invoices/{invoiceId}", authHandler.RequireAuth(http.HandlerFunc(reportHandler.PatchInvoice)))
+	mux.Handle("DELETE /api/v1/projects/{id}/invoices/{invoiceId}", authHandler.RequireAuth(http.HandlerFunc(reportHandler.DeleteInvoice)))
 
 	if os.Getenv("SERVE_STATIC") != "0" {
 		if distDir := findFrontendDist(); distDir != "" {

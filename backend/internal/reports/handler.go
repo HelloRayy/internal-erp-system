@@ -226,18 +226,19 @@ func (h *Handler) ProjectReport(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var proj struct {
-		ID         int64   `json:"id"`
-		Code       string  `json:"code"`
-		Name       string  `json:"name"`
-		Currency   string  `json:"currency"`
-		HourlyRate float64 `json:"hourly_rate"`
-		Status     string  `json:"status"`
+		ID          int64   `json:"id"`
+		Code        string  `json:"code"`
+		Name        string  `json:"name"`
+		Currency    string  `json:"currency"`
+		HourlyRate  float64 `json:"hourly_rate"`
+		BudgetHours float64 `json:"budget_hours"`
+		Status      string  `json:"status"`
 	}
 	err = h.db.QueryRowContext(
 		r.Context(),
-		`SELECT id, code, name, currency, hourly_rate, status FROM projects WHERE id = ?`,
+		`SELECT id, code, name, currency, hourly_rate, budget_hours, status FROM projects WHERE id = ?`,
 		projectID,
-	).Scan(&proj.ID, &proj.Code, &proj.Name, &proj.Currency, &proj.HourlyRate, &proj.Status)
+	).Scan(&proj.ID, &proj.Code, &proj.Name, &proj.Currency, &proj.HourlyRate, &proj.BudgetHours, &proj.Status)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "project tidak ditemukan"})
@@ -325,11 +326,53 @@ func (h *Handler) ProjectReport(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	expensesList := make([]ExpenseRow, 0)
+	var expenseTotal float64
+	eQuery := `SELECT id, project_id, title, amount, currency, incurred_at, note
+	           FROM project_expenses WHERE project_id = ?`
+	eArgs := []any{projectID}
+	if from != "" {
+		eQuery += ` AND substr(incurred_at, 1, 10) >= ?`
+		eArgs = append(eArgs, from)
+	}
+	if to != "" {
+		eQuery += ` AND substr(incurred_at, 1, 10) <= ?`
+		eArgs = append(eArgs, to)
+	}
+	eQuery += ` ORDER BY incurred_at DESC`
+	if eRows, err := h.db.QueryContext(r.Context(), eQuery, eArgs...); err == nil {
+		for eRows.Next() {
+			var er ExpenseRow
+			if err := eRows.Scan(&er.ID, &er.ProjectID, &er.Title, &er.Amount, &er.Currency, &er.IncurredAt, &er.Note); err == nil {
+				expenseTotal += er.Amount
+				expensesList = append(expensesList, er)
+			}
+		}
+		_ = eRows.Close()
+	}
+
+	invoicesList := make([]InvoiceRow, 0)
+	if iRows, err := h.db.QueryContext(
+		r.Context(),
+		`SELECT id, project_id, label, period_from, period_to, total_amount, currency, status, created_at
+		 FROM project_invoices WHERE project_id = ? ORDER BY id DESC`,
+		projectID,
+	); err == nil {
+		for iRows.Next() {
+			var ir InvoiceRow
+			if err := iRows.Scan(&ir.ID, &ir.ProjectID, &ir.Label, &ir.PeriodFrom, &ir.PeriodTo, &ir.TotalAmount, &ir.Currency, &ir.Status, &ir.CreatedAt); err == nil {
+				invoicesList = append(invoicesList, ir)
+			}
+		}
+		_ = iRows.Close()
+	}
+
 	var employeeName string
 	if user, ok := auth.UserFromContext(r.Context()); ok {
 		employeeName = user.Name
 	}
 
+	grandTotal := subtotal + bonusTotal
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"employee_name":        employeeName,
 		"project":              proj,
@@ -337,10 +380,14 @@ func (h *Handler) ProjectReport(w http.ResponseWriter, r *http.Request) {
 		"to":                   to,
 		"sessions":             sessionsList,
 		"bonuses":              bonusesList,
+		"expenses":             expensesList,
+		"invoices":             invoicesList,
 		"total_active_seconds": totalSeconds,
 		"subtotal":             subtotal,
 		"bonus_total":          bonusTotal,
-		"grand_total":          subtotal + bonusTotal,
+		"expense_total":        expenseTotal,
+		"grand_total":          grandTotal,
+		"net_total":            grandTotal - expenseTotal,
 	})
 }
 

@@ -24,6 +24,7 @@ type Schedule struct {
 	StandupNote   string    `json:"standup_note"`
 	ScheduledDate string    `json:"scheduled_date"`
 	TargetMinutes int       `json:"target_minutes"`
+	Tag           string    `json:"tag"`
 	Status        string    `json:"status"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
@@ -46,7 +47,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.db.QueryContext(
 		r.Context(),
 		`SELECT s.id, s.project_id, p.code, p.name, p.color, p.hourly_rate, p.currency,
-		        s.title, s.standup_note, s.scheduled_date, s.target_minutes, s.status,
+		        s.title, s.standup_note, s.scheduled_date, s.target_minutes, s.tag, s.status,
 		        s.created_at, s.updated_at
 		 FROM schedules s
 		 JOIN projects p ON p.id = s.project_id
@@ -66,7 +67,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		if err := rows.Scan(
 			&s.ID, &s.ProjectID, &s.ProjectCode, &s.ProjectName, &s.ProjectColor,
 			&s.HourlyRate, &s.Currency, &s.Title, &s.StandupNote,
-			&s.ScheduledDate, &s.TargetMinutes, &s.Status, &s.CreatedAt, &s.UpdatedAt,
+			&s.ScheduledDate, &s.TargetMinutes, &s.Tag, &s.Status, &s.CreatedAt, &s.UpdatedAt,
 		); err != nil {
 			httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membaca jadwal"})
 			return
@@ -86,6 +87,7 @@ type createRequest struct {
 	StandupNote   string `json:"standup_note"`
 	ScheduledDate string `json:"scheduled_date"`
 	TargetMinutes int    `json:"target_minutes"`
+	Tag           string `json:"tag"`
 	Status        string `json:"status"`
 }
 
@@ -111,6 +113,10 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	if req.TargetMinutes <= 0 {
 		req.TargetMinutes = 60
 	}
+	req.Tag = strings.ToLower(strings.TrimSpace(req.Tag))
+	if req.Tag == "" {
+		req.Tag = "feature"
+	}
 	if req.Status == "" {
 		req.Status = "planned"
 	}
@@ -121,9 +127,9 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
 	res, err := h.db.ExecContext(
 		r.Context(),
-		`INSERT INTO schedules (project_id, title, standup_note, scheduled_date, target_minutes, status)
-		 VALUES (?, ?, ?, ?, ?, ?)`,
-		req.ProjectID, req.Title, req.StandupNote, req.ScheduledDate, req.TargetMinutes, req.Status,
+		`INSERT INTO schedules (project_id, title, standup_note, scheduled_date, target_minutes, tag, status)
+		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		req.ProjectID, req.Title, req.StandupNote, req.ScheduledDate, req.TargetMinutes, req.Tag, req.Status,
 	)
 	if err != nil {
 		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "gagal membuat jadwal (pastikan project ada)"})
@@ -146,6 +152,7 @@ type patchRequest struct {
 	StandupNote   *string `json:"standup_note"`
 	ScheduledDate *string `json:"scheduled_date"`
 	TargetMinutes *int    `json:"target_minutes"`
+	Tag           *string `json:"tag"`
 	Status        *string `json:"status"`
 }
 
@@ -200,6 +207,10 @@ func (h *Handler) Patch(w http.ResponseWriter, r *http.Request) {
 		}
 		targetMinutes = *req.TargetMinutes
 	}
+	tag := existing.Tag
+	if req.Tag != nil && strings.TrimSpace(*req.Tag) != "" {
+		tag = strings.ToLower(strings.TrimSpace(*req.Tag))
+	}
 	status := existing.Status
 	if req.Status != nil {
 		status = strings.TrimSpace(*req.Status)
@@ -212,9 +223,9 @@ func (h *Handler) Patch(w http.ResponseWriter, r *http.Request) {
 	if _, err := h.db.ExecContext(
 		r.Context(),
 		`UPDATE schedules
-		 SET project_id = ?, title = ?, standup_note = ?, scheduled_date = ?, target_minutes = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+		 SET project_id = ?, title = ?, standup_note = ?, scheduled_date = ?, target_minutes = ?, tag = ?, status = ?, updated_at = CURRENT_TIMESTAMP
 		 WHERE id = ?`,
-		projectID, title, standupNote, scheduledDate, targetMinutes, status, id,
+		projectID, title, standupNote, scheduledDate, targetMinutes, tag, status, id,
 	); err != nil {
 		httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "gagal memperbarui jadwal"})
 		return
@@ -255,7 +266,7 @@ func (h *Handler) getByID(r *http.Request, id int64) (*Schedule, error) {
 	err := h.db.QueryRowContext(
 		r.Context(),
 		`SELECT s.id, s.project_id, p.code, p.name, p.color, p.hourly_rate, p.currency,
-		        s.title, s.standup_note, s.scheduled_date, s.target_minutes, s.status,
+		        s.title, s.standup_note, s.scheduled_date, s.target_minutes, s.tag, s.status,
 		        s.created_at, s.updated_at
 		 FROM schedules s
 		 JOIN projects p ON p.id = s.project_id
@@ -264,7 +275,7 @@ func (h *Handler) getByID(r *http.Request, id int64) (*Schedule, error) {
 	).Scan(
 		&s.ID, &s.ProjectID, &s.ProjectCode, &s.ProjectName, &s.ProjectColor,
 		&s.HourlyRate, &s.Currency, &s.Title, &s.StandupNote,
-		&s.ScheduledDate, &s.TargetMinutes, &s.Status, &s.CreatedAt, &s.UpdatedAt,
+		&s.ScheduledDate, &s.TargetMinutes, &s.Tag, &s.Status, &s.CreatedAt, &s.UpdatedAt,
 	)
 	if err != nil {
 		return nil, err

@@ -7,6 +7,7 @@ const EMPTY_FORM = {
   description: '',
   repo_path: '',
   hourly_rate: '',
+  budget_hours: '',
   currency: 'IDR',
   color: '#64748b',
   status: 'active',
@@ -51,6 +52,7 @@ export default function ProjectsPage() {
       description: project.description || '',
       repo_path: project.repo_path || '',
       hourly_rate: String(project.hourly_rate ?? ''),
+      budget_hours: String(project.budget_hours ?? ''),
       currency: project.currency || 'IDR',
       color: project.color || '#64748b',
       status: project.status || 'active',
@@ -70,6 +72,7 @@ export default function ProjectsPage() {
       const payload = {
         ...form,
         hourly_rate: Number(form.hourly_rate || 0),
+        budget_hours: Number(form.budget_hours || 0),
       }
       if (editingId) {
         await updateProject(editingId, payload)
@@ -167,6 +170,20 @@ export default function ProjectsPage() {
               required
               value={form.hourly_rate}
               onChange={(e) => setForm({ ...form, hourly_rate: e.target.value })}
+              className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="prj-budget" className="block text-sm">Budget Jam (opsional)</label>
+            <input
+              id="prj-budget"
+              type="number"
+              min="0"
+              step="any"
+              placeholder="20"
+              value={form.budget_hours}
+              onChange={(e) => setForm({ ...form, budget_hours: e.target.value })}
               className="mt-1 w-full border border-neutral-300 px-3 py-2 text-sm"
             />
           </div>
@@ -280,6 +297,7 @@ export default function ProjectsPage() {
                   </div>
                   <p className="text-sm text-neutral-700">
                     {formatRate(p.hourly_rate, p.currency)}
+                    {p.budget_hours > 0 ? ` | Budget: ${Number(p.used_hours || 0).toFixed(1)}j / ${p.budget_hours}j` : ''}
                     {p.repo_path ? ` | ${p.repo_path}` : ''}
                   </p>
                   {p.description && (

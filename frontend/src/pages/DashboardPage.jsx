@@ -329,6 +329,17 @@ export default function DashboardPage({ user, onNavigate }) {
                     </span>
                   </div>
                   {p.description && <p className="text-neutral-700">{p.description}</p>}
+                  {p.budget_hours > 0 && (
+                    <div className="flex items-center gap-2 text-xs text-neutral-600">
+                      <span>Budget: {Number(p.used_hours || 0).toFixed(1)}j / {p.budget_hours}j</span>
+                      <div className="h-2 w-28 bg-neutral-200">
+                        <div
+                          className="h-2 bg-neutral-800"
+                          style={{ width: `${Math.min(100, Math.round(((p.used_hours || 0) / p.budget_hours) * 100))}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
                   {p.repo_path && <p className="text-xs text-neutral-600">{p.repo_path}</p>}
                 </div>
 
@@ -374,7 +385,7 @@ export default function DashboardPage({ user, onNavigate }) {
                   <div>
                     <span className="font-semibold">{s.title}</span>{' '}
                     <span className="text-neutral-600">
-                      ({s.project_code} - {s.target_minutes} menit) [{s.status}]
+                      [{s.tag || 'feature'}] ({s.project_code} - {s.target_minutes} menit) [{s.status}]
                     </span>
                   </div>
                   {s.standup_note && (

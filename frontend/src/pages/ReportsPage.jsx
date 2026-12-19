@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react'
 import {
   createProjectBonus,
+  createProjectExpense,
+  createProjectInvoice,
   deleteProjectBonus,
+  deleteProjectExpense,
+  deleteProjectInvoice,
   getProjectReport,
   listProjects,
+  patchProjectInvoice,
 } from '../api'
 
 function formatMoney(amount, currency = 'IDR') {
@@ -34,6 +39,14 @@ export default function ReportsPage() {
   const [bonusAmount, setBonusAmount] = useState('')
   const [bonusNote, setBonusNote] = useState('')
   const [savingBonus, setSavingBonus] = useState(false)
+
+  const [expenseTitle, setExpenseTitle] = useState('')
+  const [expenseAmount, setExpenseAmount] = useState('')
+  const [expenseNote, setExpenseNote] = useState('')
+  const [savingExpense, setSavingExpense] = useState(false)
+
+  const [invoiceLabel, setInvoiceLabel] = useState('')
+  const [savingInvoice, setSavingInvoice] = useState(false)
 
   useEffect(() => {
     listProjects()
@@ -98,6 +111,84 @@ export default function ReportsPage() {
     setError('')
     try {
       await deleteProjectBonus(projectId, bonusId)
+      await loadReport(projectId, from, to)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleAddExpense(e) {
+    e.preventDefault()
+    if (!projectId) return
+    setSavingExpense(true)
+    setError('')
+    try {
+      await createProjectExpense(projectId, {
+        title: expenseTitle,
+        amount: Number(expenseAmount || 0),
+        currency: report?.project?.currency || 'IDR',
+        note: expenseNote,
+      })
+      setExpenseTitle('')
+      setExpenseAmount('')
+      setExpenseNote('')
+      await loadReport(projectId, from, to)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSavingExpense(false)
+    }
+  }
+
+  async function handleDeleteExpense(expenseId) {
+    if (!window.confirm('Hapus biaya ini?')) return
+    setError('')
+    try {
+      await deleteProjectExpense(projectId, expenseId)
+      await loadReport(projectId, from, to)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleCreateInvoice(e) {
+    e.preventDefault()
+    if (!projectId || !report) return
+    setSavingInvoice(true)
+    setError('')
+    try {
+      await createProjectInvoice(projectId, {
+        label: invoiceLabel || `Rekap ${report.project.code} ${new Date().toISOString().slice(0, 10)}`,
+        period_from: from,
+        period_to: to,
+        total_amount: report.net_total ?? report.grand_total,
+        currency: report.project.currency || 'IDR',
+        status: 'unpaid',
+      })
+      setInvoiceLabel('')
+      await loadReport(projectId, from, to)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSavingInvoice(false)
+    }
+  }
+
+  async function handleInvoiceStatus(invoiceId, status) {
+    setError('')
+    try {
+      await patchProjectInvoice(projectId, invoiceId, status)
+      await loadReport(projectId, from, to)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleDeleteInvoice(invoiceId) {
+    if (!window.confirm('Hapus rekap/invoice ini?')) return
+    setError('')
+    try {
+      await deleteProjectInvoice(projectId, invoiceId)
       await loadReport(projectId, from, to)
     } catch (err) {
       setError(err.message)
@@ -251,8 +342,12 @@ export default function ReportsPage() {
                 <span className="font-semibold">{formatMoney(report.bonus_total, currency)}</span>
               </div>
               <div>
-                <span className="block text-xs text-neutral-600">Grand Total</span>
-                <span className="font-semibold">{formatMoney(report.grand_total, currency)}</span>
+                <span className="block text-xs text-neutral-600">Biaya / Expense</span>
+                <span className="font-semibold">{formatMoney(report.expense_total || 0, currency)}</span>
+              </div>
+              <div>
+                <span className="block text-xs text-neutral-600">Pendapatan Bersih</span>
+                <span className="font-semibold">{formatMoney(report.net_total ?? report.grand_total, currency)}</span>
               </div>
             </div>
           </div>
@@ -347,6 +442,136 @@ export default function ReportsPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteBonus(b.id)}
+                        className="border border-neutral-300 px-2 py-1 text-xs text-red-700 print:hidden"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="space-y-3">
+            <h2 className="text-sm font-semibold">Biaya / Expense ({(report.expenses || []).length})</h2>
+
+            <form onSubmit={handleAddExpense} className="grid grid-cols-1 gap-3 border border-neutral-300 p-4 sm:grid-cols-4 print:hidden">
+              <input
+                type="text"
+                required
+                placeholder="Judul biaya (misal: VPS / Domain)"
+                value={expenseTitle}
+                onChange={(e) => setExpenseTitle(e.target.value)}
+                className="border border-neutral-300 px-3 py-2 text-sm sm:col-span-2"
+              />
+              <input
+                type="number"
+                min="1"
+                required
+                placeholder="Nominal"
+                value={expenseAmount}
+                onChange={(e) => setExpenseAmount(e.target.value)}
+                className="border border-neutral-300 px-3 py-2 text-sm"
+              />
+              <button
+                type="submit"
+                disabled={savingExpense}
+                className="border border-neutral-900 bg-neutral-900 px-3 py-2 text-sm text-white disabled:opacity-50"
+              >
+                {savingExpense ? 'Menyimpan...' : 'Tambah Biaya'}
+              </button>
+              <input
+                type="text"
+                placeholder="Catatan singkat (opsional)"
+                value={expenseNote}
+                onChange={(e) => setExpenseNote(e.target.value)}
+                className="border border-neutral-300 px-3 py-2 text-sm sm:col-span-4"
+              />
+            </form>
+
+            {(report.expenses || []).length === 0 ? (
+              <p className="border border-neutral-300 p-4 text-sm text-neutral-600">
+                Belum ada biaya project.
+              </p>
+            ) : (
+              <ul className="divide-y divide-neutral-300 border border-neutral-300">
+                {(report.expenses || []).map((ex) => (
+                  <li key={ex.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+                    <div>
+                      <span className="font-semibold">{ex.title}</span>{' '}
+                      <span className="text-neutral-600">
+                        ({new Date(ex.incurred_at).toLocaleDateString('id-ID')})
+                      </span>
+                      {ex.note && <p className="text-xs text-neutral-600">{ex.note}</p>}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono font-semibold">
+                        -{formatMoney(ex.amount, ex.currency)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteExpense(ex.id)}
+                        className="border border-neutral-300 px-2 py-1 text-xs text-red-700 print:hidden"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            <h2 className="text-sm font-semibold">Status Rekap / Invoice ({(report.invoices || []).length})</h2>
+
+            <form onSubmit={handleCreateInvoice} className="flex flex-col gap-3 border border-neutral-300 p-4 sm:flex-row print:hidden">
+              <input
+                type="text"
+                placeholder="Label rekap (misal: Termin 1 / Desember 2026)"
+                value={invoiceLabel}
+                onChange={(e) => setInvoiceLabel(e.target.value)}
+                className="flex-1 border border-neutral-300 px-3 py-2 text-sm"
+              />
+              <button
+                type="submit"
+                disabled={savingInvoice}
+                className="border border-neutral-900 bg-neutral-900 px-4 py-2 text-sm text-white disabled:opacity-50"
+              >
+                {savingInvoice ? 'Menyimpan...' : 'Simpan Rekap / Invoice'}
+              </button>
+            </form>
+
+            {(report.invoices || []).length === 0 ? (
+              <p className="border border-neutral-300 p-4 text-sm text-neutral-600">
+                Belum ada rekap/invoice tersimpan.
+              </p>
+            ) : (
+              <ul className="divide-y divide-neutral-300 border border-neutral-300">
+                {(report.invoices || []).map((inv) => (
+                  <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+                    <div>
+                      <span className="font-semibold">{inv.label}</span>{' '}
+                      <span className="text-xs text-neutral-600">
+                        ({inv.period_from || 'awal'} s/d {inv.period_to || 'sekarang'})
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-semibold">
+                        {formatMoney(inv.total_amount, inv.currency)}
+                      </span>
+                      <select
+                        value={inv.status}
+                        onChange={(e) => handleInvoiceStatus(inv.id, e.target.value)}
+                        className="border border-neutral-300 px-2 py-1 text-xs"
+                      >
+                        <option value="unpaid">unpaid</option>
+                        <option value="paid">paid</option>
+                        <option value="locked">locked</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteInvoice(inv.id)}
                         className="border border-neutral-300 px-2 py-1 text-xs text-red-700 print:hidden"
                       >
                         Hapus

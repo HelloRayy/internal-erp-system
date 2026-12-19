@@ -131,3 +131,36 @@ export function deleteProjectBonus(projectId, bonusId) {
     method: 'DELETE',
   })
 }
+
+export function createProjectExpense(projectId, payload) {
+  return request(`/api/v1/projects/${projectId}/expenses`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteProjectExpense(projectId, expenseId) {
+  return request(`/api/v1/projects/${projectId}/expenses/${expenseId}`, {
+    method: 'DELETE',
+  })
+}
+
+export function createProjectInvoice(projectId, payload) {
+  return request(`/api/v1/projects/${projectId}/invoices`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function patchProjectInvoice(projectId, invoiceId, status) {
+  return request(`/api/v1/projects/${projectId}/invoices/${invoiceId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  })
+}
+
+export function deleteProjectInvoice(projectId, invoiceId) {
+  return request(`/api/v1/projects/${projectId}/invoices/${invoiceId}`, {
+    method: 'DELETE',
+  })
+}
