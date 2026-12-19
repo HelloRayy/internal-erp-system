@@ -4,6 +4,7 @@ const TAB_LABELS = {
   dashboard: 'Dashboard',
   timer: 'Timer',
   projects: 'Projects',
+  project_detail: 'Projects / Detail',
   schedule: 'Schedule',
   reports: 'Reports',
 }

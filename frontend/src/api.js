@@ -64,9 +64,17 @@ export function deleteProject(id) {
   })
 }
 
+export function getProject(id) {
+  return request(`/api/v1/projects/${id}`)
+}
+
 export function listSchedules(date) {
   const qs = date ? `?date=${encodeURIComponent(date)}` : ''
   return request(`/api/v1/schedules${qs}`)
+}
+
+export function listProjectSchedules(projectId) {
+  return request(`/api/v1/schedules?project_id=${encodeURIComponent(projectId)}`)
 }
 
 export function createSchedule(payload) {

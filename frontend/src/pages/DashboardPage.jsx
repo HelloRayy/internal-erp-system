@@ -25,7 +25,7 @@ const TAG_STYLES = {
   design: 'bg-[#dcfce7] text-[#166534]',
 }
 
-export default function DashboardPage({ user, searchQuery = '', onNavigate }) {
+export default function DashboardPage({ user, searchQuery = '', onNavigate, onOpenProject }) {
   const [projects, setProjects] = useState([])
   const [schedules, setSchedules] = useState([])
   const [summary, setSummary] = useState(null)
@@ -303,7 +303,11 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate }) {
               return (
                 <div
                   key={p.id}
-                  className="taste-dotted flex min-h-[220px] flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onOpenProject?.(p.id)}
+                  onKeyDown={(e) => e.key === 'Enter' && onOpenProject?.(p.id)}
+                  className="taste-dotted flex min-h-[220px] cursor-pointer flex-col justify-between gap-3 rounded-[12px] border border-[var(--taste-line)] p-4 transition-colors duration-150 hover:border-[#d4d4d4]"
                 >
                   <div className="space-y-1.5">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--taste-ink-soft)]">
@@ -334,7 +338,10 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate }) {
                   {isCurrent ? (
                     <button
                       type="button"
-                      onClick={() => onNavigate('timer')}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onNavigate('timer')
+                      }}
                       className="w-full rounded-[8px] bg-[var(--taste-green-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--taste-green)]"
                     >
                       Shift aktif
@@ -343,7 +350,10 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate }) {
                     <button
                       type="button"
                       disabled={busy || Boolean(activeSession)}
-                      onClick={() => handleClockIn(p.id)}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleClockIn(p.id)
+                      }}
                       className="w-full rounded-[8px] bg-[var(--taste-ink)] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Clock-in

@@ -4,6 +4,7 @@ import AppHeader from './components/AppHeader'
 import Sidebar from './components/Sidebar'
 import { LoginForm, SetupForm } from './pages/AuthPages'
 import DashboardPage from './pages/DashboardPage'
+import ProjectDetailPage from './pages/ProjectDetailPage'
 import ProjectsPage from './pages/ProjectsPage'
 import ReportsPage from './pages/ReportsPage'
 import SchedulePage from './pages/SchedulePage'
@@ -12,7 +13,13 @@ import TimerPage from './pages/TimerPage'
 function PortalShell({ user, onLogout }) {
   const [loggingOut, setLoggingOut] = useState(false)
   const [tab, setTab] = useState('dashboard')
+  const [selectedProjectId, setSelectedProjectId] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
+
+  function openProjectDetail(id) {
+    setSelectedProjectId(id)
+    setTab('project_detail')
+  }
 
   async function handleLogout() {
     setLoggingOut(true)
@@ -46,10 +53,23 @@ function PortalShell({ user, onLogout }) {
           <div className="w-full">
             {tab === 'timer' && <TimerPage />}
             {tab === 'projects' && <ProjectsPage />}
+            {tab === 'project_detail' && (
+              <ProjectDetailPage
+                projectId={selectedProjectId}
+                onBack={() => setTab('dashboard')}
+                onOpenTimer={() => setTab('timer')}
+                onOpenReports={() => setTab('reports')}
+              />
+            )}
             {tab === 'schedule' && <SchedulePage onClockIn={() => setTab('timer')} />}
             {tab === 'reports' && <ReportsPage />}
             {tab === 'dashboard' && (
-              <DashboardPage user={user} searchQuery={searchQuery} onNavigate={setTab} />
+              <DashboardPage
+                user={user}
+                searchQuery={searchQuery}
+                onNavigate={setTab}
+                onOpenProject={openProjectDetail}
+              />
             )}
           </div>
         </main>

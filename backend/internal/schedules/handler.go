@@ -39,22 +39,35 @@ func NewHandler(db *sql.DB) *Handler {
 }
 
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
+	projectIDStr := strings.TrimSpace(r.URL.Query().Get("project_id"))
 	date := strings.TrimSpace(r.URL.Query().Get("date"))
-	if date == "" {
-		date = time.Now().Format("2006-01-02")
-	}
 
-	rows, err := h.db.QueryContext(
-		r.Context(),
-		`SELECT s.id, s.project_id, p.code, p.name, p.color, p.hourly_rate, p.currency,
+	query := `SELECT s.id, s.project_id, p.code, p.name, p.color, p.hourly_rate, p.currency,
 		        s.title, s.standup_note, s.scheduled_date, s.target_minutes, s.tag, s.status,
 		        s.created_at, s.updated_at
 		 FROM schedules s
-		 JOIN projects p ON p.id = s.project_id
-		 WHERE s.scheduled_date = ?
-		 ORDER BY CASE s.status WHEN 'in_progress' THEN 0 WHEN 'planned' THEN 1 WHEN 'done' THEN 2 ELSE 3 END, s.id ASC`,
-		date,
-	)
+		 JOIN projects p ON p.id = s.project_id`
+	var args []any
+
+	if projectIDStr != "" {
+		pid, err := strconv.ParseInt(projectIDStr, 10, 64)
+		if err != nil || pid <= 0 {
+			httpx.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "project_id tidak valid"})
+			return
+		}
+		query += ` WHERE s.project_id = ?`
+		args = append(args, pid)
+	} else {
+		if date == "" {
+			date = time.Now().Format("2006-01-02")
+		}
+		query += ` WHERE s.scheduled_date = ?`
+		args = append(args, date)
+	}
+
+	query += ` ORDER BY CASE s.status WHEN 'in_progress' THEN 0 WHEN 'planned' THEN 1 WHEN 'done' THEN 2 ELSE 3 END, s.id ASC`
+
+	rows, err := h.db.QueryContext(r.Context(), query, args...)
 	if err != nil {
 		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memuat jadwal"})
 		return
