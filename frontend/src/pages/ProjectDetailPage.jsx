@@ -445,33 +445,34 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
                     </p>
 
                     <div className="mt-1 flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => toggleCpDetail(cp.id)}
-                        aria-expanded={isOpen}
-                        className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--taste-ink-muted)] transition-colors hover:text-[var(--taste-ink)]"
-                      >
-                        <svg
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          className={`transition-transform duration-150 ${isOpen ? 'rotate-90' : ''}`}
-                          aria-hidden="true"
-                        >
-                          <path d="m9 18 6-6-6-6" />
-                        </svg>
-                        <span>{isOpen ? 'Tutup target' : 'Lihat target'}</span>
-                      </button>
-                      <span className="text-[11px] text-[var(--taste-ink-muted)] tabular-nums">
-                        · {cp.target_minutes}m ·
+                      <span className="text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
+                        {cp.target_minutes} menit
                       </span>
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${tagClass}`}>
                         {tag}
                       </span>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleCpDetail(cp.id)}
+                      aria-expanded={isOpen}
+                      className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-medium text-[var(--taste-ink-muted)] transition-colors hover:text-[var(--taste-ink)]"
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        className={`transition-transform duration-150 ${isOpen ? 'rotate-90' : ''}`}
+                        aria-hidden="true"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                      <span>{isOpen ? 'Tutup detail' : 'Lihat detail'}</span>
+                    </button>
 
                     {isOpen && (
                       <p className="mt-1.5 text-[13px] leading-[19px] text-[var(--taste-ink-soft)]">
