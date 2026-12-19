@@ -358,11 +358,11 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
       </section>
 
       {briefOpen && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-black/15" onClick={() => setBriefOpen(false)}>
+        <div className="fixed inset-0 z-40 flex justify-end bg-black/[0.04]" onClick={() => setBriefOpen(false)}>
           <aside
             aria-label="Dokumen Brief / PRD"
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-full max-w-[540px] flex-col border-l border-[var(--taste-line)] bg-[var(--taste-ground)]"
+            className="flex h-full w-full max-w-[540px] flex-col border-l border-[var(--taste-line)] bg-[var(--taste-ground)] shadow-[-8px_0_24px_rgba(0,0,0,0.04)]"
           >
             <div className="flex items-center justify-between border-b border-[var(--taste-line)] px-6 py-4">
               <div>
@@ -460,45 +460,53 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
           </span>
         </div>
 
-        <form onSubmit={handleAddCheckpoint} className="space-y-2 border-b border-[var(--taste-line)] pb-4">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              type="text"
-              required
-              placeholder="+ Tulis checkpoint baru..."
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              className="flex-1 rounded-[8px] border border-transparent bg-[var(--taste-surface)]/70 px-3 py-1.5 text-[14px] text-[var(--taste-ink)] outline-none placeholder:text-[var(--taste-ink-muted)] focus:border-[var(--taste-line)] focus:bg-white"
-            />
-            <select
-              value={newTag}
-              onChange={(e) => setNewTag(e.target.value)}
-              className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1.5 text-[12px] outline-none"
-            >
-              <option value="feature">feature</option>
-              <option value="bugfix">bugfix</option>
-              <option value="refactor">refactor</option>
-              <option value="docs">docs</option>
-              <option value="ops">ops</option>
-              <option value="design">design</option>
-            </select>
+        <form
+          onSubmit={handleAddCheckpoint}
+          className="space-y-2.5 rounded-[12px] border border-[var(--taste-line)] bg-white p-3.5 transition-colors focus-within:border-[var(--taste-blue)]"
+        >
+          <input
+            type="text"
+            required
+            placeholder="Tulis checkpoint baru..."
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            className="w-full bg-transparent text-[14px] font-medium text-[var(--taste-ink)] outline-none placeholder:font-normal placeholder:text-[var(--taste-ink-muted)]"
+          />
+          <input
+            type="text"
+            placeholder="Brief singkat / kriteria selesai (opsional)"
+            value={newBrief}
+            onChange={(e) => setNewBrief(e.target.value)}
+            className="w-full bg-transparent text-[12px] text-[var(--taste-ink-soft)] outline-none placeholder:text-[var(--taste-ink-muted)]"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--taste-line)] pt-2.5">
+            <div className="flex flex-wrap gap-1.5">
+              {['feature', 'bugfix', 'refactor', 'docs', 'ops', 'design'].map((tagOpt) => {
+                const active = newTag === tagOpt
+                return (
+                  <button
+                    key={tagOpt}
+                    type="button"
+                    onClick={() => setNewTag(tagOpt)}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                      active
+                        ? 'bg-[var(--taste-ink)] text-white'
+                        : 'bg-[var(--taste-surface)] text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
+                    }`}
+                  >
+                    {tagOpt}
+                  </button>
+                )
+              })}
+            </div>
             <button
               type="submit"
-              disabled={busy}
-              className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--taste-ink)] hover:bg-[var(--taste-surface)] disabled:opacity-50"
+              disabled={busy || !newTitle.trim()}
+              className="rounded-[8px] bg-[var(--taste-ink)] px-3 py-1 text-[12px] font-medium text-white transition-colors hover:bg-[#2e2e2e] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Tambah
+              + Tambah
             </button>
           </div>
-          {newTitle.trim().length > 0 && (
-            <input
-              type="text"
-              placeholder="Catatan brief / kriteria selesai (opsional)..."
-              value={newBrief}
-              onChange={(e) => setNewBrief(e.target.value)}
-              className="w-full rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[13px] text-[var(--taste-ink-soft)] outline-none"
-            />
-          )}
         </form>
 
         {visibleCheckpoints.length === 0 ? (
