@@ -720,6 +720,62 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
     </div>
   </div>
 </template>
+
+<template id="btn-blue" data-group="Button Explore · Primary Color" data-name="1. Electric Blue (#2563eb · Recommended)" data-w="280">
+  <style>
+    :host { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 20px; background: #fff; border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); font-family: var(--taste-sans); }
+    button { font: 500 13px var(--taste-sans); border-radius: var(--taste-radius); padding: 8px 14px; cursor: pointer; transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease), box-shadow 140ms var(--taste-ease); }
+    .pri { background: #2563eb; color: #fff; border: 1px solid #2563eb; }
+    .pri:hover { background: #1d4ed8; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25); }
+    .sec { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .sec:hover { background: #dbeafe; }
+    button:active { transform: scale(0.97); }
+  </style>
+  <button type="button" class="pri">Clock-in</button>
+  <button type="button" class="sec">+ New task</button>
+</template>
+
+<template id="btn-indigo" data-group="Button Explore · Primary Color" data-name="2. Deep Indigo (#4f46e5 · Linear)" data-w="280">
+  <style>
+    :host { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 20px; background: #fff; border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); font-family: var(--taste-sans); }
+    button { font: 500 13px var(--taste-sans); border-radius: var(--taste-radius); padding: 8px 14px; cursor: pointer; transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease), box-shadow 140ms var(--taste-ease); }
+    .pri { background: #4f46e5; color: #fff; border: 1px solid #4f46e5; }
+    .pri:hover { background: #4338ca; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25); }
+    .sec { background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; }
+    .sec:hover { background: #e0e7ff; }
+    button:active { transform: scale(0.97); }
+  </style>
+  <button type="button" class="pri">Clock-in</button>
+  <button type="button" class="sec">+ New task</button>
+</template>
+
+<template id="btn-slate" data-group="Button Explore · Primary Color" data-name="3. Soft Slate (#334155 · Calm)" data-w="280">
+  <style>
+    :host { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 20px; background: #fff; border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); font-family: var(--taste-sans); }
+    button { font: 500 13px var(--taste-sans); border-radius: var(--taste-radius); padding: 8px 14px; cursor: pointer; transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease); }
+    .pri { background: #334155; color: #fff; border: 1px solid #334155; }
+    .pri:hover { background: #1e293b; }
+    .sec { background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; }
+    .sec:hover { background: #f1f5f9; }
+    button:active { transform: scale(0.97); }
+  </style>
+  <button type="button" class="pri">Clock-in</button>
+  <button type="button" class="sec">+ New task</button>
+</template>
+
+<template id="btn-emerald" data-group="Button Explore · Primary Color" data-name="4. Emerald (#059669 · Active)" data-w="280">
+  <style>
+    :host { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 20px; background: #fff; border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); font-family: var(--taste-sans); }
+    button { font: 500 13px var(--taste-sans); border-radius: var(--taste-radius); padding: 8px 14px; cursor: pointer; transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease), box-shadow 140ms var(--taste-ease); }
+    .pri { background: #059669; color: #fff; border: 1px solid #059669; }
+    .pri:hover { background: #047857; box-shadow: 0 2px 8px rgba(5, 150, 105, 0.24); }
+    .sec { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .sec:hover { background: #d1fae5; }
+    button:active { transform: scale(0.97); }
+  </style>
+  <button type="button" class="pri">Clock-in</button>
+  <button type="button" class="sec">+ New task</button>
+</template>
 <script>
   taste.setup('checkpoint-timeline', (root) => {
     root.querySelectorAll('.toggle').forEach((btn) => {
