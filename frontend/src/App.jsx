@@ -4,6 +4,7 @@ import {
   clockOut,
   getActiveSession,
   getAuthStatus,
+  getDashboardSummary,
   listProjects,
   listSchedules,
   login,
@@ -12,6 +13,7 @@ import {
 } from './api'
 import ProjectsPage from './ProjectsPage'
 import SchedulePage from './SchedulePage'
+import ReportsPage from './ReportsPage'
 
 function SetupForm({ onSuccess }) {
   const [name, setName] = useState('')
@@ -202,6 +204,8 @@ function formatDuration(totalSeconds) {
 function DashboardHome({ user, onNavigate }) {
   const [projects, setProjects] = useState([])
   const [schedules, setSchedules] = useState([])
+  const [summary, setSummary] = useState(null)
+  const [range, setRange] = useState('7d')
   const [activeSession, setActiveSession] = useState(null)
   const [nowMs, setNowMs] = useState(Date.now())
   const [closingNote, setClosingNote] = useState('')
@@ -214,14 +218,16 @@ function DashboardHome({ user, onNavigate }) {
     setError('')
     if (showSpinner) setLoading(true)
     try {
-      const [prjData, schData, sessData] = await Promise.all([
+      const [prjData, schData, sessData, sumData] = await Promise.all([
         listProjects('active'),
         listSchedules(),
         getActiveSession(),
+        getDashboardSummary(range),
       ])
       setProjects(prjData.projects || [])
       setSchedules(schData.schedules || [])
       setActiveSession(sessData.active ? sessData.session : null)
+      setSummary(sumData)
       setNowMs(Date.now())
     } catch (err) {
       setError(err.message)
@@ -232,7 +238,7 @@ function DashboardHome({ user, onNavigate }) {
 
   useEffect(() => {
     load(true)
-  }, [])
+  }, [range])
 
   useEffect(() => {
     const tick = setInterval(() => setNowMs(Date.now()), 1000)
@@ -400,6 +406,79 @@ function DashboardHome({ user, onNavigate }) {
         )}
       </div>
 
+      <div className="space-y-3 border border-neutral-300 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">Ringkasan Pendapatan</h2>
+          <div className="flex gap-1 text-xs">
+            {[
+              { id: 'today', label: 'Hari Ini' },
+              { id: '7d', label: '7 Hari' },
+              { id: '30d', label: '30 Hari' },
+              { id: 'all', label: 'Semua' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setRange(item.id)}
+                className={
+                  range === item.id
+                    ? 'border border-neutral-900 bg-neutral-900 px-2 py-1 text-white'
+                    : 'border border-neutral-300 px-2 py-1'
+                }
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {summary && (
+          <div className="space-y-4 text-sm">
+            <div className="flex flex-wrap gap-6">
+              <div>
+                <span className="block text-xs text-neutral-600">Total Pendapatan + Bonus</span>
+                <span className="font-mono text-base font-semibold">
+                  {formatMoney(summary.grand_total, 'IDR')}
+                </span>
+              </div>
+              <div>
+                <span className="block text-xs text-neutral-600">Total Jam Aktif</span>
+                <span className="font-mono text-base font-semibold">
+                  {formatDuration(summary.total_active_seconds)}
+                </span>
+              </div>
+              <div>
+                <span className="block text-xs text-neutral-600">Sesi Selesai</span>
+                <span className="font-semibold">{summary.total_sessions}</span>
+              </div>
+            </div>
+
+            {summary.daily_activity?.length > 0 && (
+              <div className="space-y-2 border-t border-neutral-300 pt-3">
+                <p className="text-xs font-semibold text-neutral-600">Aktivitas Harian</p>
+                {(() => {
+                  const maxSec = Math.max(1, ...summary.daily_activity.map((d) => d.active_seconds))
+                  return summary.daily_activity.map((d) => (
+                    <div key={d.date} className="flex items-center gap-3 text-xs">
+                      <span className="w-24 shrink-0 font-mono">{d.date}</span>
+                      <div className="h-3 flex-1 bg-neutral-200">
+                        <div
+                          className="h-3 bg-neutral-800"
+                          style={{ width: `${Math.max(4, Math.round((d.active_seconds / maxSec) * 100))}%` }}
+                        />
+                      </div>
+                      <span className="w-20 shrink-0 text-right font-mono">
+                        {formatDuration(d.active_seconds)}
+                      </span>
+                    </div>
+                  ))
+                })()}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Project Aktif ({projects.length})</h2>
@@ -536,6 +615,7 @@ function PortalShell({ user, onLogout }) {
               { id: 'dashboard', label: 'Dashboard' },
               { id: 'projects', label: 'Projects' },
               { id: 'schedule', label: 'Schedule' },
+              { id: 'reports', label: 'Reports' },
             ].map((item) => (
               <button
                 key={item.id}
@@ -568,6 +648,7 @@ function PortalShell({ user, onLogout }) {
       <main className="mx-auto max-w-4xl px-6 py-8">
         {tab === 'projects' && <ProjectsPage />}
         {tab === 'schedule' && <SchedulePage onClockIn={() => setTab('dashboard')} />}
+        {tab === 'reports' && <ReportsPage />}
         {tab === 'dashboard' && <DashboardHome user={user} onNavigate={setTab} />}
       </main>
     </div>

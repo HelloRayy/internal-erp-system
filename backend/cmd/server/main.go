@@ -13,6 +13,7 @@ import (
 	"internal-erp/backend/internal/auth"
 	"internal-erp/backend/internal/db"
 	"internal-erp/backend/internal/projects"
+	"internal-erp/backend/internal/reports"
 	"internal-erp/backend/internal/schedules"
 	"internal-erp/backend/internal/sessions"
 )
@@ -61,6 +62,7 @@ func main() {
 	projectHandler := projects.NewHandler(conn)
 	scheduleHandler := schedules.NewHandler(conn)
 	sessionHandler := sessions.NewHandler(conn, tracker)
+	reportHandler := reports.NewHandler(conn)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
@@ -95,6 +97,11 @@ func main() {
 	mux.Handle("POST /api/v1/sessions/clock-in", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.ClockIn)))
 	mux.Handle("POST /api/v1/sessions/clock-out", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.ClockOut)))
 	mux.Handle("POST /api/v1/sessions/heartbeat", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.Heartbeat)))
+
+	mux.Handle("GET /api/v1/dashboard/summary", authHandler.RequireAuth(http.HandlerFunc(reportHandler.DashboardSummary)))
+	mux.Handle("GET /api/v1/reports/projects/{id}", authHandler.RequireAuth(http.HandlerFunc(reportHandler.ProjectReport)))
+	mux.Handle("POST /api/v1/projects/{id}/bonuses", authHandler.RequireAuth(http.HandlerFunc(reportHandler.CreateBonus)))
+	mux.Handle("DELETE /api/v1/projects/{id}/bonuses/{bonusId}", authHandler.RequireAuth(http.HandlerFunc(reportHandler.DeleteBonus)))
 
 	if os.Getenv("SERVE_STATIC") != "0" {
 		if distDir := findFrontendDist(); distDir != "" {

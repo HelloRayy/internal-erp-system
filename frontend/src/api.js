@@ -106,3 +106,28 @@ export function clockOut(payload = {}) {
     body: JSON.stringify(payload),
   })
 }
+
+export function getDashboardSummary(range = '7d') {
+  return request(`/api/v1/dashboard/summary?range=${encodeURIComponent(range)}`)
+}
+
+export function getProjectReport(projectId, from = '', to = '') {
+  const params = new URLSearchParams()
+  if (from) params.set('from', from)
+  if (to) params.set('to', to)
+  const qs = params.toString() ? `?${params.toString()}` : ''
+  return request(`/api/v1/reports/projects/${projectId}${qs}`)
+}
+
+export function createProjectBonus(projectId, payload) {
+  return request(`/api/v1/projects/${projectId}/bonuses`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteProjectBonus(projectId, bonusId) {
+  return request(`/api/v1/projects/${projectId}/bonuses/${bonusId}`, {
+    method: 'DELETE',
+  })
+}

@@ -26,10 +26,10 @@ Sumber spesifikasi: [PRD-Mini-ERP-Internal.md](./PRD-Mini-ERP-Internal.md)
 - [x] Frontend **Live Session Panel** (timer berjalan, estimasi pendapatan real-time, tombol **Clock-out** + catatan hasil)
 
 ## Fase 4 - Salary Dashboard & Project Earnings Report
-- [ ] Backend `GET /api/v1/dashboard/summary?range=7d|30d|all`
-- [ ] Backend `GET /api/v1/reports/projects/:id?from=...&to=...` dan `POST /api/v1/projects/:id/bonuses`
-- [ ] Frontend **Salary Dashboard**: total earnings, breakdown per project, status shift aktif, grafik aktivitas harian
-- [ ] Frontend **Project Earnings Report**: daftar sesi, bonus milestone manual, subtotal/total, export print-to-PDF atau CSV
+- [x] Backend `GET /api/v1/dashboard/summary?range=today|7d|30d|all`
+- [x] Backend `GET /api/v1/reports/projects/:id?from=...&to=...`, `POST /api/v1/projects/:id/bonuses`, `DELETE /api/v1/projects/:id/bonuses/:bonusId`
+- [x] Frontend **Salary Dashboard**: total earnings, breakdown periode, status shift aktif, grafik aktivitas harian
+- [x] Frontend **Project Earnings Report**: daftar sesi, bonus milestone manual, subtotal/total, export print-to-PDF atau CSV
 
 ## Fase 5 - Peningkatan Opsional
 - [x] Custom MCP server lokal (`backend/cmd/mcp` -> `backend/bin/internal-erp-mcp`) + API token lokal (`data/.api_token`) untuk assign project & jadwal dari agent `agy`
