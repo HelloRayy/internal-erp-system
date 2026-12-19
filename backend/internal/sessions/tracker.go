@@ -33,6 +33,7 @@ type activeTracker struct {
 	mu            sync.Mutex
 	minuteBucket  time.Time
 	pendingKeys   int
+	pendingClicks int
 	pendingFiles  int
 	pendingCommit int
 	lastSummary   string
@@ -41,6 +42,7 @@ type activeTracker struct {
 type TrackerManager struct {
 	db          *sql.DB
 	idleTimeout time.Duration
+	evdev       *evdevCounter
 
 	mu      sync.Mutex
 	current *activeTracker
@@ -53,7 +55,25 @@ func NewTrackerManager(db *sql.DB, idleTimeout time.Duration) *TrackerManager {
 	return &TrackerManager{
 		db:          db,
 		idleTimeout: idleTimeout,
+		evdev:       startEvdevCounter(),
 	}
+}
+
+func (m *TrackerManager) PendingCounts(sessionID int64) (keys, clicks, files, commits int) {
+	m.mu.Lock()
+	t := m.current
+	m.mu.Unlock()
+	if t == nil || t.sessionID != sessionID {
+		return 0, 0, 0, 0
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.pendingKeys, t.pendingClicks, t.pendingFiles, t.pendingCommit
+}
+
+func (m *TrackerManager) Close() {
+	m.Stop()
+	m.evdev.stop()
 }
 
 func (m *TrackerManager) IdleTimeout() time.Duration {
@@ -78,6 +98,9 @@ func (m *TrackerManager) Start(sessionID int64, repoPath string) {
 		}
 	}
 
+	// Clear stale input counts captured while idle/clocked-out.
+	_, _ = m.evdev.drain()
+
 	m.mu.Lock()
 	m.current = t
 	m.mu.Unlock()
@@ -97,7 +120,7 @@ func (m *TrackerManager) Stop() {
 	}
 }
 
-func (m *TrackerManager) RecordHeartbeat(sessionID int64, keystrokes, fileChanges, gitCommits int, summary string) error {
+func (m *TrackerManager) RecordHeartbeat(sessionID int64, keystrokes, mouseClicks, fileChanges, gitCommits int, summary string) error {
 	now := time.Now().UTC()
 	if _, err := m.db.Exec(
 		`UPDATE work_sessions SET last_activity_at = ? WHERE id = ? AND ended_at IS NULL`,
@@ -117,10 +140,11 @@ func (m *TrackerManager) RecordHeartbeat(sessionID int64, keystrokes, fileChange
 			toFlush := drainLocked(t)
 			t.minuteBucket = bucket
 			t.mu.Unlock()
-			m.persistLog(sessionID, toFlush.bucket, toFlush.keys, toFlush.files, toFlush.commits, toFlush.summary)
+			m.persistLog(sessionID, toFlush.bucket, toFlush.keys, toFlush.clicks, toFlush.files, toFlush.commits, toFlush.summary)
 			t.mu.Lock()
 		}
 		t.pendingKeys += keystrokes
+		t.pendingClicks += mouseClicks
 		t.pendingFiles += fileChanges
 		t.pendingCommit += gitCommits
 		if strings.TrimSpace(summary) != "" {
@@ -130,7 +154,7 @@ func (m *TrackerManager) RecordHeartbeat(sessionID int64, keystrokes, fileChange
 		return nil
 	}
 
-	m.persistLog(sessionID, now.Truncate(time.Minute), keystrokes, fileChanges, gitCommits, strings.TrimSpace(summary))
+	m.persistLog(sessionID, now.Truncate(time.Minute), keystrokes, mouseClicks, fileChanges, gitCommits, strings.TrimSpace(summary))
 	return nil
 }
 
@@ -176,7 +200,8 @@ func (m *TrackerManager) tickDuration() time.Duration {
 func (m *TrackerManager) checkOnce(t *activeTracker) {
 	now := time.Now().UTC()
 
-	// 1. Poll repo file changes & git commits
+	// 1. Poll aggregate keyboard/mouse input (evdev), repo file changes & git commits
+	keys, clicks := m.evdev.drain()
 	fileChanges := 0
 	commitChanges := 0
 	if t.repoPath != "" {
@@ -195,15 +220,21 @@ func (m *TrackerManager) checkOnce(t *activeTracker) {
 		}
 	}
 
-	if fileChanges > 0 || commitChanges > 0 {
-		summaryParts := make([]string, 0, 2)
+	if keys > 0 || clicks > 0 || fileChanges > 0 || commitChanges > 0 {
+		summaryParts := make([]string, 0, 4)
+		if keys > 0 {
+			summaryParts = append(summaryParts, "input keyboard")
+		}
+		if clicks > 0 {
+			summaryParts = append(summaryParts, "klik mouse")
+		}
 		if fileChanges > 0 {
 			summaryParts = append(summaryParts, "file berubah")
 		}
 		if commitChanges > 0 {
 			summaryParts = append(summaryParts, "commit baru")
 		}
-		_ = m.RecordHeartbeat(t.sessionID, 0, fileChanges, commitChanges, strings.Join(summaryParts, ", "))
+		_ = m.RecordHeartbeat(t.sessionID, keys, clicks, fileChanges, commitChanges, strings.Join(summaryParts, ", "))
 	}
 
 	// 2. Rotate & flush minute bucket if needed
@@ -212,7 +243,7 @@ func (m *TrackerManager) checkOnce(t *activeTracker) {
 		toFlush := drainLocked(t)
 		t.minuteBucket = now.Truncate(time.Minute)
 		t.mu.Unlock()
-		m.persistLog(t.sessionID, toFlush.bucket, toFlush.keys, toFlush.files, toFlush.commits, toFlush.summary)
+		m.persistLog(t.sessionID, toFlush.bucket, toFlush.keys, toFlush.clicks, toFlush.files, toFlush.commits, toFlush.summary)
 	} else {
 		t.mu.Unlock()
 	}
@@ -266,6 +297,7 @@ func (m *TrackerManager) checkOnce(t *activeTracker) {
 type bucketSnapshot struct {
 	bucket  time.Time
 	keys    int
+	clicks  int
 	files   int
 	commits int
 	summary string
@@ -275,11 +307,13 @@ func drainLocked(t *activeTracker) bucketSnapshot {
 	s := bucketSnapshot{
 		bucket:  t.minuteBucket,
 		keys:    t.pendingKeys,
+		clicks:  t.pendingClicks,
 		files:   t.pendingFiles,
 		commits: t.pendingCommit,
 		summary: t.lastSummary,
 	}
 	t.pendingKeys = 0
+	t.pendingClicks = 0
 	t.pendingFiles = 0
 	t.pendingCommit = 0
 	t.lastSummary = ""
@@ -290,17 +324,17 @@ func (m *TrackerManager) flushBucket(t *activeTracker) {
 	t.mu.Lock()
 	toFlush := drainLocked(t)
 	t.mu.Unlock()
-	m.persistLog(t.sessionID, toFlush.bucket, toFlush.keys, toFlush.files, toFlush.commits, toFlush.summary)
+	m.persistLog(t.sessionID, toFlush.bucket, toFlush.keys, toFlush.clicks, toFlush.files, toFlush.commits, toFlush.summary)
 }
 
-func (m *TrackerManager) persistLog(sessionID int64, bucket time.Time, keys, files, commits int, summary string) {
-	if keys == 0 && files == 0 && commits == 0 {
+func (m *TrackerManager) persistLog(sessionID int64, bucket time.Time, keys, clicks, files, commits int, summary string) {
+	if keys == 0 && clicks == 0 && files == 0 && commits == 0 {
 		return
 	}
 	_, _ = m.db.Exec(
-		`INSERT INTO activity_logs (session_id, recorded_at, keystroke_count, file_changes_count, git_commits_count, summary)
-		 VALUES (?, ?, ?, ?, ?, ?)`,
-		sessionID, bucket, keys, files, commits, summary,
+		`INSERT INTO activity_logs (session_id, recorded_at, keystroke_count, mouse_clicks_count, file_changes_count, git_commits_count, summary)
+		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		sessionID, bucket, keys, clicks, files, commits, summary,
 	)
 }
 

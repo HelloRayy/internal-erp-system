@@ -53,7 +53,7 @@ func main() {
 	}
 	tracker := sessions.NewTrackerManager(conn, idleTimeout)
 	tracker.ResumeActiveIfAny()
-	defer tracker.Stop()
+	defer tracker.Close()
 
 	authHandler := auth.NewHandler(conn, jwtSecret, apiToken)
 	projectHandler := projects.NewHandler(conn)

@@ -355,7 +355,7 @@ function DashboardHome({ user, onNavigate }) {
             </div>
 
             <p className="text-xs text-neutral-600">
-              Aktivitas tercatat: {activeSession.file_changes_count} perubahan file, {activeSession.git_commits_count} commit, {activeSession.keystroke_count} event input.
+              Aktivitas tercatat: {activeSession.file_changes_count} perubahan file, {activeSession.git_commits_count} commit, {activeSession.keystroke_count} ketikan, {activeSession.mouse_clicks_count || 0} klik mouse.
             </p>
 
             <form onSubmit={handleClockOut} className="space-y-2 border-t border-neutral-300 pt-3">

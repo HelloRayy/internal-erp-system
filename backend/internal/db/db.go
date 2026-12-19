@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS activity_logs (
 	session_id INTEGER NOT NULL,
 	recorded_at DATETIME NOT NULL,
 	keystroke_count INTEGER NOT NULL DEFAULT 0,
+	mouse_clicks_count INTEGER NOT NULL DEFAULT 0,
 	file_changes_count INTEGER NOT NULL DEFAULT 0,
 	git_commits_count INTEGER NOT NULL DEFAULT 0,
 	summary TEXT NOT NULL DEFAULT '',
@@ -113,6 +114,10 @@ CREATE TABLE IF NOT EXISTS milestone_bonuses (
 	FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 );
 `
-	_, err := conn.Exec(schema)
-	return err
+	if _, err := conn.Exec(schema); err != nil {
+		return err
+	}
+	// Idempotent migration for existing databases created before mouse_clicks_count.
+	_, _ = conn.Exec(`ALTER TABLE activity_logs ADD COLUMN mouse_clicks_count INTEGER NOT NULL DEFAULT 0`)
+	return nil
 }

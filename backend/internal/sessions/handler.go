@@ -33,6 +33,7 @@ type ActiveSession struct {
 	IdleSeconds        int        `json:"idle_seconds"`
 	IdleTimeoutSeconds int        `json:"idle_timeout_seconds"`
 	KeystrokeCount     int        `json:"keystroke_count"`
+	MouseClicksCount   int        `json:"mouse_clicks_count"`
 	FileChangesCount   int        `json:"file_changes_count"`
 	GitCommitsCount    int        `json:"git_commits_count"`
 	ClosingNote        string     `json:"closing_note"`
@@ -238,6 +239,7 @@ func (h *Handler) ClockOut(w http.ResponseWriter, r *http.Request) {
 
 type heartbeatRequest struct {
 	KeystrokeCount   int    `json:"keystroke_count"`
+	MouseClicksCount int    `json:"mouse_clicks_count"`
 	FileChangesCount int    `json:"file_changes_count"`
 	GitCommitsCount  int    `json:"git_commits_count"`
 	Summary          string `json:"summary"`
@@ -269,6 +271,7 @@ func (h *Handler) Heartbeat(w http.ResponseWriter, r *http.Request) {
 	if err := h.tracker.RecordHeartbeat(
 		active.ID,
 		max(0, req.KeystrokeCount),
+		max(0, req.MouseClicksCount),
 		max(0, req.FileChangesCount),
 		max(0, req.GitCommitsCount),
 		req.Summary,
@@ -342,10 +345,17 @@ func (h *Handler) getActiveSession(r *http.Request, userID int64) (*ActiveSessio
 
 	_ = h.db.QueryRowContext(
 		r.Context(),
-		`SELECT COALESCE(SUM(keystroke_count), 0), COALESCE(SUM(file_changes_count), 0), COALESCE(SUM(git_commits_count), 0)
+		`SELECT COALESCE(SUM(keystroke_count), 0), COALESCE(SUM(mouse_clicks_count), 0), COALESCE(SUM(file_changes_count), 0), COALESCE(SUM(git_commits_count), 0)
 		 FROM activity_logs WHERE session_id = ?`,
 		s.ID,
-	).Scan(&s.KeystrokeCount, &s.FileChangesCount, &s.GitCommitsCount)
+	).Scan(&s.KeystrokeCount, &s.MouseClicksCount, &s.FileChangesCount, &s.GitCommitsCount)
+
+	// Add live unflushed counts from the active minute bucket so UI updates immediately.
+	pKeys, pClicks, pFiles, pCommits := h.tracker.PendingCounts(s.ID)
+	s.KeystrokeCount += pKeys
+	s.MouseClicksCount += pClicks
+	s.FileChangesCount += pFiles
+	s.GitCommitsCount += pCommits
 
 	return &s, nil
 }
