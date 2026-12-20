@@ -777,51 +777,98 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
   <button type="button" class="sec">+ New task</button>
 </template>
 
-<template id="client-directory" data-group="ERP Components · Canvas" data-name="ClientDirectory · list, payment terms & revenue" data-w="640">
+<template id="client-directory" data-group="ERP Components · Canvas" data-name="ClientDirectory · list, payment terms & revenue" data-w="680">
   <style>
     :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); overflow: hidden; }
-    .head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--taste-line); }
+    .head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--taste-line); gap: 12px; }
+    .title-row { display: flex; align-items: center; gap: 8px; }
     .title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
-    .sub { font-size: 12px; color: var(--taste-ink-soft); margin-top: 2px; }
-    .btn { font: 500 12px var(--taste-sans); background: var(--taste-blue); color: #fff; border: 1px solid var(--taste-blue); border-radius: var(--taste-radius); padding: 7px 12px; cursor: pointer; transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease); }
+    .count { font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 99px; background: var(--taste-surface); border: 1px solid var(--taste-line); color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+    .sub { font-size: 12px; color: var(--taste-ink-soft); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .head-right { display: flex; align-items: center; gap: 8px; }
+    .seg { display: inline-flex; padding: 3px; background: var(--taste-surface); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); gap: 2px; }
+    .seg button { font: 500 11px var(--taste-sans); background: transparent; color: var(--taste-ink-soft); border: 0; border-radius: 5px; padding: 4px 8px; cursor: pointer; transition: background 140ms var(--taste-ease), color 140ms var(--taste-ease); }
+    .seg button.active { background: var(--taste-ground); color: var(--taste-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .btn { font: 500 12px var(--taste-sans); background: var(--taste-blue); color: #fff; border: 1px solid var(--taste-blue); border-radius: var(--taste-radius); padding: 6px 12px; cursor: pointer; transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease); }
     .btn:hover { background: #1d4ed8; }
     .btn:active { transform: scale(0.97); }
-    .row { display: grid; grid-template-columns: 1.5fr 84px 72px 130px 76px; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--taste-line); font-size: 13px; transition: background 140ms var(--taste-ease); }
+    .row { display: grid; grid-template-columns: 1.6fr 116px 140px 120px; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--taste-line); font-size: 13px; transition: background 140ms var(--taste-ease); }
     .row:last-child { border-bottom: 0; }
-    .row.hdr { font-size: 11px; font-weight: 500; color: var(--taste-ink-muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 9px 18px; background: var(--taste-surface); }
+    .row.hdr { font-size: 11px; font-weight: 500; color: var(--taste-ink-muted); padding: 9px 18px; background: var(--taste-surface); }
     .row:not(.hdr):hover { background: var(--taste-surface); }
-    .co { font-size: 12px; color: var(--taste-ink-soft); }
-    .pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; background: var(--taste-surface); border: 1px solid var(--taste-line); color: var(--taste-ink-soft); width: fit-content; font-variant-numeric: tabular-nums; }
-    .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--taste-ink-soft); }
-    .dot { width: 6px; height: 6px; border-radius: 99px; background: var(--taste-green); }
-    .dot.off { background: var(--taste-ink-muted); }
-    .num { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+    .row.hidden { display: none; }
+    .client-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .ava { width: 30px; height: 30px; border-radius: 8px; background: var(--taste-surface); border: 1px solid var(--taste-line); display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--taste-ink-soft); flex-shrink: 0; }
+    .c-name { font-weight: 500; color: var(--taste-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .c-meta { font-size: 11px; color: var(--taste-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .terms-cell { display: flex; align-items: center; gap: 6px; }
+    .pill { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 500; background: var(--taste-surface); border: 1px solid var(--taste-line); color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+    .proj-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .proj-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 500; background: var(--taste-ground); border: 1px solid var(--taste-line); color: var(--taste-ink); }
+    .dot { width: 6px; height: 6px; border-radius: 99px; flex-shrink: 0; }
+    .rev-cell { text-align: right; }
+    .num { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--taste-ink); }
+    .st { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--taste-ink-soft); margin-top: 2px; }
   </style>
   <div class="head">
-    <div><div class="title">Clients</div><div class="sub">3 active accounts · Net 14 default</div></div>
-    <button type="button" class="btn">+ New client</button>
+    <div>
+      <div class="title-row"><span class="title">Clients</span><span class="count">3</span></div>
+      <div class="sub">2 active · Rp 79.750.000 lifetime revenue</div>
+    </div>
+    <div class="head-right">
+      <div class="seg">
+        <button type="button" class="active" data-filter="all">All</button>
+        <button type="button" data-filter="active">Active</button>
+        <button type="button" data-filter="inactive">Inactive</button>
+      </div>
+      <button type="button" class="btn">+ New client</button>
+    </div>
   </div>
-  <div class="row hdr"><div>Client</div><div>Terms</div><div>Projects</div><div style="text-align:right">Total Revenue</div><div>Status</div></div>
-  <div class="row">
-    <div><div style="font-weight:500">Nadia Kusuma</div><div class="co">PT Sinar Digital</div></div>
-    <div><span class="pill">Net 14</span></div>
-    <div style="font-variant-numeric:tabular-nums">3</div>
-    <div class="num">Rp 42.500.000</div>
-    <div class="status"><i class="dot"></i>Active</div>
+  <div class="row hdr"><div>Client</div><div>Terms</div><div>Projects</div><div style="text-align:right">Revenue</div></div>
+  <div class="row" data-status="active">
+    <div class="client-cell">
+      <div class="ava">SD</div>
+      <div><div class="c-name">PT Sinar Digital</div><div class="c-meta">Nadia Kusuma · nadia@sinardigital.id</div></div>
+    </div>
+    <div class="terms-cell"><span class="pill">Net 14</span></div>
+    <div class="proj-list">
+      <span class="proj-chip"><i class="dot" style="background:#2563eb"></i>ERP-01</span>
+      <span class="proj-chip"><i class="dot" style="background:#16a34a"></i>WEB-04</span>
+      <span class="pill">+1</span>
+    </div>
+    <div class="rev-cell">
+      <div class="num">Rp 42.500.000</div>
+      <div class="st"><i class="dot" style="background:var(--taste-green)"></i>Active</div>
+    </div>
   </div>
-  <div class="row">
-    <div><div style="font-weight:500">Marcus Chen</div><div class="co">Kinetik Labs</div></div>
-    <div><span class="pill">Net 30</span></div>
-    <div style="font-variant-numeric:tabular-nums">2</div>
-    <div class="num">Rp 28.000.000</div>
-    <div class="status"><i class="dot"></i>Active</div>
+  <div class="row" data-status="active">
+    <div class="client-cell">
+      <div class="ava" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe">KL</div>
+      <div><div class="c-name">Kinetik Labs</div><div class="c-meta">Marcus Chen · marcus@kinetik.io</div></div>
+    </div>
+    <div class="terms-cell"><span class="pill">Net 30</span></div>
+    <div class="proj-list">
+      <span class="proj-chip"><i class="dot" style="background:#f97316"></i>API-02</span>
+      <span class="proj-chip"><i class="dot" style="background:#7c3aed"></i>MOB-01</span>
+    </div>
+    <div class="rev-cell">
+      <div class="num">Rp 28.000.000</div>
+      <div class="st"><i class="dot" style="background:var(--taste-green)"></i>Active</div>
+    </div>
   </div>
-  <div class="row">
-    <div><div style="font-weight:500">Raka Pratama</div><div class="co">Studio Aksara</div></div>
-    <div><span class="pill">Net 7</span></div>
-    <div style="font-variant-numeric:tabular-nums">1</div>
-    <div class="num">Rp 9.250.000</div>
-    <div class="status"><i class="dot off"></i>Inactive</div>
+  <div class="row" data-status="inactive">
+    <div class="client-cell">
+      <div class="ava">SA</div>
+      <div><div class="c-name">Studio Aksara</div><div class="c-meta">Raka Pratama · raka@aksara.co</div></div>
+    </div>
+    <div class="terms-cell"><span class="pill">Net 7</span></div>
+    <div class="proj-list">
+      <span class="proj-chip"><i class="dot" style="background:#64748b"></i>BRN-03</span>
+    </div>
+    <div class="rev-cell">
+      <div class="num">Rp 9.250.000</div>
+      <div class="st"><i class="dot" style="background:var(--taste-ink-muted)"></i>Inactive</div>
+    </div>
   </div>
 </template>
 
@@ -1090,6 +1137,17 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
 </template>
 
 <script>
+  taste.setup('client-directory', (root) => {
+    const btns = Array.from(root.querySelectorAll('.seg button'));
+    const rows = Array.from(root.querySelectorAll('.row[data-status]'));
+    btns.forEach((b) => b.addEventListener('click', () => {
+      btns.forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      const f = b.dataset.filter;
+      rows.forEach((r) => r.classList.toggle('hidden', f !== 'all' && r.dataset.status !== f));
+    }));
+  });
+
   taste.setup('client-form-modal', (root) => {
     const btns = Array.from(root.querySelectorAll('.seg button'));
     const lbl = root.querySelector('[data-cf-label]');
