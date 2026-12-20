@@ -11,6 +11,7 @@ import {
   patchProjectInvoice,
 } from '../api'
 import AlertDialog from '../components/AlertDialog'
+import KpiStrip from '../components/KpiStrip'
 import { formatMoney, formatShortDuration } from '../lib/format'
 
 const SUB_TABS = [
@@ -44,6 +45,8 @@ export default function ReportsPage() {
   const [savingInvoice, setSavingInvoice] = useState(false)
   const [confirmTarget, setConfirmTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [calcDur, setCalcDur] = useState('sum')
+  const [calcEarned, setCalcEarned] = useState('sum')
 
   useEffect(() => {
     listProjects()
@@ -342,32 +345,31 @@ export default function ReportsPage() {
         </div>
       ) : (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="taste-dotted rounded-[12px] border border-[var(--taste-line)] p-4">
-              <p className="text-[12px] text-[var(--taste-ink-soft)]">Jam aktif</p>
-              <p className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)] tabular-nums">
-                {formatShortDuration(report.total_active_seconds)}
-              </p>
-            </div>
-            <div className="taste-dotted rounded-[12px] border border-[var(--taste-line)] p-4">
-              <p className="text-[12px] text-[var(--taste-ink-soft)]">Subtotal kerja</p>
-              <p className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)] tabular-nums">
-                {formatMoney(report.subtotal, currency)}
-              </p>
-            </div>
-            <div className="taste-dotted rounded-[12px] border border-[var(--taste-line)] p-4">
-              <p className="text-[12px] text-[var(--taste-ink-soft)]">Bonus / Biaya</p>
-              <p className="mt-1.5 text-[20px] font-semibold tracking-[-0.02em] text-[var(--taste-ink)] tabular-nums">
-                +{formatMoney(report.bonus_total, currency)} / -{formatMoney(report.expense_total || 0, currency)}
-              </p>
-            </div>
-            <div className="taste-dotted rounded-[12px] border border-[var(--taste-line)] p-4">
-              <p className="text-[12px] text-[var(--taste-ink-soft)]">Pendapatan bersih</p>
-              <p className="mt-1.5 text-[24px] font-semibold tracking-[-0.02em] text-[var(--taste-green)] tabular-nums">
-                {formatMoney(report.net_total ?? report.grand_total, currency)}
-              </p>
-            </div>
-          </div>
+          <KpiStrip
+            items={[
+              {
+                label: 'Jam aktif',
+                value: formatShortDuration(report.total_active_seconds),
+                hint: `${report.sessions.length} sesi selesai`,
+              },
+              {
+                label: 'Subtotal kerja',
+                value: formatMoney(report.subtotal, currency),
+                hint: 'Berdasarkan tarif snapshot',
+              },
+              {
+                label: 'Bonus / Biaya',
+                value: `+${formatMoney(report.bonus_total, currency)}`,
+                hint: `-${formatMoney(report.expense_total || 0, currency)} biaya`,
+              },
+              {
+                label: 'Pendapatan bersih',
+                value: formatMoney(report.net_total ?? report.grand_total, currency),
+                hint: 'Subtotal + bonus - biaya',
+                tone: 'green',
+              },
+            ]}
+          />
 
           <div className="flex items-center justify-between border-b border-[var(--taste-line)] print:hidden">
             <div className="flex gap-5 overflow-x-auto" role="tablist">
@@ -386,13 +388,22 @@ export default function ReportsPage() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setSubTab(t.id)}
-                    className={`-mb-px shrink-0 border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
+                    className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
                       active
                         ? 'border-[var(--taste-ink)] text-[var(--taste-ink)]'
                         : 'border-transparent text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
                     }`}
                   >
-                    {t.label} ({counts[t.id]})
+                    <span>{t.label}</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                        active
+                          ? 'bg-[var(--taste-ink)] text-white'
+                          : 'bg-[var(--taste-surface)] text-[var(--taste-ink-muted)]'
+                      }`}
+                    >
+                      {counts[t.id]}
+                    </span>
                   </button>
                 )
               })}
@@ -405,26 +416,109 @@ export default function ReportsPage() {
                 Belum ada sesi selesai di periode ini.
               </div>
             ) : (
-              <ul className="divide-y divide-[var(--taste-line)] overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
-                {report.sessions.map((s) => (
-                  <li key={s.id} className="space-y-1 px-4 py-3 text-[13px]">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-medium text-[var(--taste-ink)] tabular-nums">
-                        {new Date(s.started_at).toLocaleString('id-ID')} ({formatShortDuration(s.active_seconds)})
-                      </span>
-                      <span className="font-semibold text-[var(--taste-ink)] tabular-nums">
-                        {formatMoney(s.earned_amount, currency)}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[var(--taste-ink-muted)] tabular-nums">
-                      {s.end_reason} · {formatMoney(s.hourly_rate_snapshot, currency)}/jam · {s.file_changes_count} file · {s.git_commits_count} commit · {s.keystroke_count} ketikan · {s.mouse_clicks_count} klik
-                    </p>
-                    {s.closing_note && (
-                      <p className="text-[12px] text-[var(--taste-ink-soft)]">{s.closing_note}</p>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <div className="overflow-x-auto rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
+                <table className="w-full min-w-[700px] border-collapse text-left text-[13px]">
+                  <thead>
+                    <tr className="border-b border-[var(--taste-line)] bg-[var(--taste-surface)]/60 text-[11px] font-medium text-[var(--taste-ink-soft)]">
+                      <th className="w-10 px-3 py-2.5 text-center">#</th>
+                      <th className="px-3 py-2.5">Mulai & Catatan</th>
+                      <th className="px-3 py-2.5">Durasi</th>
+                      <th className="px-3 py-2.5">Alasan</th>
+                      <th className="px-3 py-2.5">Tarif</th>
+                      <th className="px-3 py-2.5">Aktivitas</th>
+                      <th className="px-3 py-2.5 text-right">Nominal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--taste-line)]">
+                    {report.sessions.map((s, idx) => (
+                      <tr key={s.id} className="transition-colors hover:bg-[var(--taste-surface)]/50">
+                        <td className="px-3 py-2.5 text-center text-[11px] text-[var(--taste-ink-muted)] tabular-nums">
+                          {idx + 1}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <p className="font-medium text-[var(--taste-ink)] tabular-nums">
+                            {new Date(s.started_at).toLocaleString('id-ID')}
+                          </p>
+                          {s.closing_note && (
+                            <p className="mt-0.5 max-w-[300px] truncate text-[11px] text-[var(--taste-ink-soft)]">
+                              {s.closing_note}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 font-medium text-[var(--taste-ink)] tabular-nums">
+                          {formatShortDuration(s.active_seconds)}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <span className="rounded-full bg-[var(--taste-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--taste-ink-soft)]">
+                            {s.end_reason}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-[12px] text-[var(--taste-ink-soft)] tabular-nums">
+                          {formatMoney(s.hourly_rate_snapshot, currency)}/j
+                        </td>
+                        <td className="px-3 py-2.5 text-[11px] text-[var(--taste-ink-muted)] tabular-nums">
+                          {s.file_changes_count} file · {s.git_commits_count} commit · {s.keystroke_count} ketik
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-semibold text-[var(--taste-ink)] tabular-nums">
+                          {formatMoney(s.earned_amount, currency)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t border-[var(--taste-line)] bg-[var(--taste-surface)]/50 text-[12px]">
+                      <td className="px-3 py-2" colSpan={2}>
+                        <span className="text-[11px] font-medium text-[var(--taste-ink-muted)]">
+                          Calculate · {report.sessions.length} sesi
+                        </span>
+                      </td>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            aria-label="Hitung durasi"
+                            value={calcDur}
+                            onChange={(e) => setCalcDur(e.target.value)}
+                            className="rounded border border-[var(--taste-line)] bg-white px-1.5 py-0.5 text-[11px] text-[var(--taste-ink-soft)]"
+                          >
+                            <option value="sum">Sum</option>
+                            <option value="avg">Avg</option>
+                            <option value="none">Off</option>
+                          </select>
+                          <span className="font-semibold text-[var(--taste-ink)] tabular-nums">
+                            {calcDur === 'none'
+                              ? '—'
+                              : calcDur === 'avg'
+                                ? formatShortDuration(Math.round(report.total_active_seconds / report.sessions.length))
+                                : formatShortDuration(report.total_active_seconds)}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2" colSpan={3} />
+                      <td className="px-3 py-2 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <select
+                            aria-label="Hitung nominal"
+                            value={calcEarned}
+                            onChange={(e) => setCalcEarned(e.target.value)}
+                            className="rounded border border-[var(--taste-line)] bg-white px-1.5 py-0.5 text-[11px] text-[var(--taste-ink-soft)]"
+                          >
+                            <option value="sum">Sum</option>
+                            <option value="avg">Avg</option>
+                            <option value="none">Off</option>
+                          </select>
+                          <span className="font-semibold text-[var(--taste-ink)] tabular-nums">
+                            {calcEarned === 'none'
+                              ? '—'
+                              : calcEarned === 'avg'
+                                ? formatMoney(report.subtotal / report.sessions.length, currency)
+                                : formatMoney(report.subtotal, currency)}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
             )
           )}
 

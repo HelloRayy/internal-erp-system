@@ -1,7 +1,20 @@
 import { useEffect, useState } from 'react'
 import { createProject, deleteProject, listProjects, updateProject } from '../api'
 import AlertDialog from '../components/AlertDialog'
+import KpiStrip from '../components/KpiStrip'
+import ViewSwitcher from '../components/ViewSwitcher'
 import { formatMoney, formatRate } from '../lib/format'
+
+const STATUS_BADGE = {
+  active: { wrap: 'bg-[#dcfce7] text-[#166534]', dot: 'bg-[#16a34a]', label: 'Active' },
+  paused: { wrap: 'bg-[#fef3c7] text-[#b45309]', dot: 'bg-[#d97706]', label: 'Paused' },
+  archived: { wrap: 'bg-[var(--taste-surface)] text-[var(--taste-ink-muted)]', dot: 'bg-[#9a9a9a]', label: 'Archived' },
+}
+
+const VIEW_OPTIONS = [
+  { id: 'table', label: 'Table' },
+  { id: 'cards', label: 'Cards' },
+]
 
 const EMPTY_FORM = {
   code: '',
@@ -27,6 +40,10 @@ const COLOR_SWATCHES = ['#2563eb', '#16a34a', '#f97316', '#ef4444', '#0f172a']
 export default function ProjectsPage({ searchQuery = '', onOpenProject }) {
   const [projects, setProjects] = useState([])
   const [statusFilter, setStatusFilter] = useState('all')
+  const [viewMode, setViewMode] = useState('table')
+  const [calcRate, setCalcRate] = useState('avg')
+  const [calcBurn, setCalcBurn] = useState('sum')
+  const [calcEst, setCalcEst] = useState('sum')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -160,6 +177,100 @@ export default function ProjectsPage({ searchQuery = '', onOpenProject }) {
 
   const estTotal = Number(form.hourly_rate || 0) * Number(form.budget_hours || 0)
 
+  const statusCounts = {
+    all: projects.length,
+    active: projects.filter((p) => p.status === 'active').length,
+    paused: projects.filter((p) => p.status === 'paused').length,
+    archived: projects.filter((p) => p.status === 'archived').length,
+  }
+
+  const primaryCurrency = visibleProjects[0]?.currency || 'IDR'
+  const totalBudget = visibleProjects.reduce((acc, p) => acc + Number(p.budget_hours || 0), 0)
+  const totalUsed = visibleProjects.reduce((acc, p) => acc + Number(p.used_hours || 0), 0)
+  const totalEstValue = visibleProjects.reduce(
+    (acc, p) => acc + Number(p.hourly_rate || 0) * Number(p.budget_hours || 0),
+    0,
+  )
+  const avgRate =
+    visibleProjects.length > 0
+      ? visibleProjects.reduce((acc, p) => acc + Number(p.hourly_rate || 0), 0) / visibleProjects.length
+      : 0
+  const budgetedCount = visibleProjects.filter((p) => Number(p.budget_hours || 0) > 0).length
+  const overallPct = totalBudget > 0 ? Math.round((totalUsed / totalBudget) * 100) : 0
+
+  const kpiItems = [
+    {
+      label: 'Total Budget',
+      value: `${totalBudget.toFixed(1)} jam`,
+      hint: `${budgetedCount} project berbujet`,
+    },
+    {
+      label: 'Jam Terpakai',
+      value: `${totalUsed.toFixed(1)} jam`,
+      hint: totalBudget > 0 ? `${overallPct}% dari total budget` : 'Belum ada batas budget',
+      tone: overallPct > 90 ? 'orange' : 'default',
+    },
+    {
+      label: 'Estimasi Nilai',
+      value: formatMoney(totalEstValue, primaryCurrency),
+      hint: 'Tarif x budget jam',
+      tone: 'green',
+    },
+    {
+      label: 'Rata-rata Tarif',
+      value: formatRate(avgRate, primaryCurrency),
+      hint: `${visibleProjects.length} project tampil`,
+    },
+  ]
+
+  function handleExportCSV() {
+    const headers = ['Code', 'Name', 'Status', 'Priority', 'Hourly Rate', 'Currency', 'Budget Hours', 'Used Hours', 'Due Date']
+    const rows = visibleProjects.map((p) => [
+      `"${(p.code || '').replace(/"/g, '""')}"`,
+      `"${(p.name || '').replace(/"/g, '""')}"`,
+      p.status,
+      p.priority || 'normal',
+      p.hourly_rate || 0,
+      p.currency || 'IDR',
+      p.budget_hours || 0,
+      Number(p.used_hours || 0).toFixed(2),
+      p.due_date || '',
+    ])
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `projects-${statusFilter}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  function renderCalcRate() {
+    if (calcRate === 'none' || visibleProjects.length === 0) return '—'
+    const rates = visibleProjects.map((p) => Number(p.hourly_rate || 0))
+    if (calcRate === 'min') return formatRate(Math.min(...rates), primaryCurrency)
+    if (calcRate === 'max') return formatRate(Math.max(...rates), primaryCurrency)
+    return formatRate(avgRate, primaryCurrency)
+  }
+
+  function renderCalcBurn() {
+    if (calcBurn === 'none' || visibleProjects.length === 0) return '—'
+    if (calcBurn === 'avg_pct') {
+      const withB = visibleProjects.filter((p) => Number(p.budget_hours || 0) > 0)
+      if (!withB.length) return '0%'
+      const avgP = withB.reduce((acc, p) => acc + (Number(p.used_hours || 0) / p.budget_hours) * 100, 0) / withB.length
+      return `${Math.round(avgP)}% avg`
+    }
+    return `${totalUsed.toFixed(1)}j / ${totalBudget.toFixed(0)}j`
+  }
+
+  function renderCalcEst() {
+    if (calcEst === 'none' || visibleProjects.length === 0) return '—'
+    if (calcEst === 'avg') return formatMoney(totalEstValue / visibleProjects.length, primaryCurrency)
+    return formatMoney(totalEstValue, primaryCurrency)
+  }
+
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -172,21 +283,33 @@ export default function ProjectsPage({ searchQuery = '', onOpenProject }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreate}
-          className="rounded-[8px] bg-[var(--taste-blue)] px-3.5 py-2 text-[12px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.97]"
-        >
-          + New project
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ViewSwitcher options={VIEW_OPTIONS} value={viewMode} onChange={setViewMode} label="Tampilan projects" />
+          <button
+            type="button"
+            disabled={visibleProjects.length === 0}
+            onClick={handleExportCSV}
+            className="h-[34px] rounded-[8px] border border-[var(--taste-line)] bg-white px-3 text-[12px] font-medium text-[var(--taste-ink)] transition-colors hover:bg-[var(--taste-surface)] disabled:opacity-40"
+          >
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={openCreate}
+            className="h-[34px] rounded-[8px] bg-[var(--taste-blue)] px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--taste-blue-hover)] hover:shadow-[0_2px_8px_rgba(37,99,235,0.22)] active:scale-[0.97]"
+          >
+            + New project
+          </button>
+        </div>
       </div>
 
       {error && <p role="alert" className="text-[13px] text-[#b91c1c]">{error}</p>}
 
       <div className="flex items-center justify-between border-b border-[var(--taste-line)]">
-        <div className="flex gap-5" role="tablist">
+        <div className="flex gap-5 overflow-x-auto" role="tablist">
           {STATUS_TABS.map((t) => {
             const active = statusFilter === t.id
+            const count = statusCounts[t.id] ?? 0
             return (
               <button
                 key={t.id}
@@ -194,27 +317,219 @@ export default function ProjectsPage({ searchQuery = '', onOpenProject }) {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setStatusFilter(t.id)}
-                className={`-mb-px border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
+                className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 pb-2.5 text-[13px] font-medium transition-colors ${
                   active
                     ? 'border-[var(--taste-ink)] text-[var(--taste-ink)]'
                     : 'border-transparent text-[var(--taste-ink-soft)] hover:text-[var(--taste-ink)]'
                 }`}
               >
-                {t.label}
+                <span>{t.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
+                    active
+                      ? 'bg-[var(--taste-ink)] text-white'
+                      : 'bg-[var(--taste-surface)] text-[var(--taste-ink-muted)]'
+                  }`}
+                >
+                  {count}
+                </span>
               </button>
             )
           })}
         </div>
-        <span className="pb-2 text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
-          {visibleProjects.length} project
+        <span className="hidden pb-2 text-[12px] text-[var(--taste-ink-muted)] tabular-nums sm:inline">
+          {visibleProjects.length} tampil
         </span>
       </div>
+
+      {!loading && visibleProjects.length > 0 && <KpiStrip items={kpiItems} />}
 
       {loading ? (
         <p className="text-[13px] text-[var(--taste-ink-soft)]">Memuat...</p>
       ) : visibleProjects.length === 0 ? (
         <div className="rounded-[12px] border border-[var(--taste-line)] p-6 text-[13px] text-[var(--taste-ink-soft)]">
           Belum ada project di kategori ini. Klik <b>+ New project</b> untuk membuat.
+        </div>
+      ) : viewMode === 'table' ? (
+        <div className="overflow-x-auto rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)]">
+          <table className="w-full min-w-[760px] border-collapse text-left text-[13px]">
+            <thead>
+              <tr className="border-b border-[var(--taste-line)] bg-[var(--taste-surface)]/60 text-[11px] font-medium text-[var(--taste-ink-soft)]">
+                <th className="w-10 px-3 py-2.5 text-center">#</th>
+                <th className="px-3 py-2.5">Project</th>
+                <th className="px-3 py-2.5">Status</th>
+                <th className="px-3 py-2.5">Tarif</th>
+                <th className="px-3 py-2.5">Budget Burn</th>
+                <th className="px-3 py-2.5">Estimasi Nilai</th>
+                <th className="px-3 py-2.5 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--taste-line)]">
+              {visibleProjects.map((p, idx) => {
+                const hasBudget = p.budget_hours > 0
+                const used = Number(p.used_hours || 0)
+                const pct = hasBudget ? Math.min(100, Math.round((used / p.budget_hours) * 100)) : 0
+                const badge = STATUS_BADGE[p.status] || STATUS_BADGE.active
+                const estVal = Number(p.hourly_rate || 0) * Number(p.budget_hours || 0)
+
+                return (
+                  <tr key={p.id} className="transition-colors hover:bg-[var(--taste-surface)]/60">
+                    <td className="px-3 py-2.5 text-center text-[11px] text-[var(--taste-ink-muted)] tabular-nums">
+                      {idx + 1}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <button
+                        type="button"
+                        onClick={() => onOpenProject?.(p.id)}
+                        className="flex items-center gap-2.5 text-left group"
+                      >
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: p.color || '#2563eb' }}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-[var(--taste-ink)] group-hover:underline">
+                              {p.name}
+                            </span>
+                            <span className="rounded bg-[var(--taste-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--taste-ink-soft)]">
+                              {p.code}
+                            </span>
+                          </div>
+                          {p.repo_path && (
+                            <p className="max-w-[260px] truncate font-mono text-[11px] text-[var(--taste-ink-muted)]">
+                              {p.repo_path}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${badge.wrap}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} aria-hidden="true" />
+                        {badge.label}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 font-medium text-[var(--taste-ink)] tabular-nums">
+                      {formatRate(p.hourly_rate, p.currency)}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center gap-2.5 tabular-nums">
+                        <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--taste-surface)]">
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${hasBudget ? Math.max(pct > 0 ? 6 : 0, pct) : used > 0 ? 20 : 0}%`,
+                              backgroundColor: pct > 90 ? '#f97316' : p.color || '#2563eb',
+                            }}
+                          />
+                        </div>
+                        <span className="text-[12px] font-medium text-[var(--taste-ink)]">
+                          {hasBudget ? `${pct}%` : `${used.toFixed(1)}j`}
+                        </span>
+                        {hasBudget && (
+                          <span className="text-[11px] text-[var(--taste-ink-muted)]">
+                            {used.toFixed(1)}/{p.budget_hours}j
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 font-medium text-[var(--taste-ink)] tabular-nums">
+                      {hasBudget ? formatMoney(estVal, p.currency) : '—'}
+                    </td>
+                    <td className="px-3 py-2.5 text-right">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(p)}
+                          className="rounded-[6px] border border-[var(--taste-line)] bg-white px-2 py-1 text-[11px] font-medium text-[var(--taste-ink)] hover:bg-[var(--taste-surface)]"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleArchiveToggle(p)}
+                          className="rounded-[6px] border border-[var(--taste-line)] bg-white px-2 py-1 text-[11px] font-medium text-[var(--taste-ink-soft)] hover:bg-[var(--taste-surface)]"
+                        >
+                          {p.status === 'archived' ? 'Aktifkan' : 'Arsip'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(p)}
+                          className="rounded-[6px] border border-[var(--taste-line)] bg-white px-2 py-1 text-[11px] font-medium text-[#b91c1c] hover:bg-[#fee2e2]"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+            <tfoot>
+              <tr className="border-t border-[var(--taste-line)] bg-[var(--taste-surface)]/50 text-[12px]">
+                <td className="px-3 py-2" colSpan={3}>
+                  <span className="text-[11px] font-medium text-[var(--taste-ink-muted)]">
+                    Calculate · {visibleProjects.length} baris
+                  </span>
+                </td>
+                <td className="px-3 py-2">
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      aria-label="Hitung tarif"
+                      value={calcRate}
+                      onChange={(e) => setCalcRate(e.target.value)}
+                      className="rounded border border-[var(--taste-line)] bg-white px-1.5 py-0.5 text-[11px] text-[var(--taste-ink-soft)]"
+                    >
+                      <option value="avg">Avg</option>
+                      <option value="min">Min</option>
+                      <option value="max">Max</option>
+                      <option value="none">Off</option>
+                    </select>
+                    <span className="font-semibold text-[var(--taste-ink)] tabular-nums">
+                      {renderCalcRate()}
+                    </span>
+                  </div>
+                </td>
+                <td className="px-3 py-2">
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      aria-label="Hitung budget"
+                      value={calcBurn}
+                      onChange={(e) => setCalcBurn(e.target.value)}
+                      className="rounded border border-[var(--taste-line)] bg-white px-1.5 py-0.5 text-[11px] text-[var(--taste-ink-soft)]"
+                    >
+                      <option value="sum">Sum</option>
+                      <option value="avg_pct">Avg %</option>
+                      <option value="none">Off</option>
+                    </select>
+                    <span className="font-semibold text-[var(--taste-ink)] tabular-nums">
+                      {renderCalcBurn()}
+                    </span>
+                  </div>
+                </td>
+                <td className="px-3 py-2">
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      aria-label="Hitung estimasi"
+                      value={calcEst}
+                      onChange={(e) => setCalcEst(e.target.value)}
+                      className="rounded border border-[var(--taste-line)] bg-white px-1.5 py-0.5 text-[11px] text-[var(--taste-ink-soft)]"
+                    >
+                      <option value="sum">Sum</option>
+                      <option value="avg">Avg</option>
+                      <option value="none">Off</option>
+                    </select>
+                    <span className="font-semibold text-[var(--taste-ink)] tabular-nums">
+                      {renderCalcEst()}
+                    </span>
+                  </div>
+                </td>
+                <td className="px-3 py-2" />
+              </tr>
+            </tfoot>
+          </table>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
