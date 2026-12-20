@@ -172,3 +172,80 @@ export function deleteProjectInvoice(projectId, invoiceId) {
     method: 'DELETE',
   })
 }
+
+// Clients
+export function listClients(status = '') {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : ''
+  return request(`/api/v1/clients${qs}`)
+}
+
+export function getClient(id) {
+  return request(`/api/v1/clients/${id}`)
+}
+
+export function createClient(payload) {
+  return request('/api/v1/clients', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateClient(id, payload) {
+  return request(`/api/v1/clients/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteClient(id) {
+  return request(`/api/v1/clients/${id}`, {
+    method: 'DELETE',
+  })
+}
+
+// Manual sessions & Weekly Timesheet
+export function createManualSession(payload) {
+  return request('/api/v1/sessions/manual', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateSession(id, payload) {
+  return request(`/api/v1/sessions/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteSession(id) {
+  return request(`/api/v1/sessions/${id}`, {
+    method: 'DELETE',
+  })
+}
+
+export function syncSessionGitWorklog(id, overwrite = false) {
+  return request(`/api/v1/sessions/${id}/sync-git-worklog`, {
+    method: 'POST',
+    body: JSON.stringify({ overwrite }),
+  })
+}
+
+export function getWeeklyTimesheet(weekStart = '') {
+  const qs = weekStart ? `?week_start=${encodeURIComponent(weekStart)}` : ''
+  return request(`/api/v1/timesheets/weekly${qs}`)
+}
+
+// Profitability & Git Worklog
+export function getProfitability(status = '') {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : ''
+  return request(`/api/v1/reports/profitability${qs}`)
+}
+
+export function getProjectGitWorklog(projectId, since = '', until = '') {
+  const params = new URLSearchParams()
+  if (since) params.set('since', since)
+  if (until) params.set('until', until)
+  const qs = params.toString() ? `?${params.toString()}` : ''
+  return request(`/api/v1/projects/${projectId}/git-worklog${qs}`)
+}

@@ -67,7 +67,13 @@ const FILTER_TABS = [
   { id: 'done', label: 'Done' },
 ]
 
-export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOpenReports }) {
+export default function ProjectDetailPage({
+  projectId,
+  onBack,
+  onOpenTimer,
+  onOpenReports,
+  onOpenCheckpoint,
+}) {
   const [project, setProject] = useState(null)
   const [checkpoints, setCheckpoints] = useState([])
   const [activeSession, setActiveSession] = useState(null)
@@ -230,7 +236,11 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
         schedule_id: schedule ? schedule.id : null,
         standup_note: schedule?.standup_note || '',
       })
-      onOpenTimer()
+      if (schedule && onOpenCheckpoint) {
+        onOpenCheckpoint(projectId, schedule.id)
+      } else {
+        onOpenTimer()
+      }
     } catch (err) {
       setError(err.message)
     } finally {
@@ -772,9 +782,22 @@ export default function ProjectDetailPage({ projectId, onBack, onOpenTimer, onOp
                   </div>
 
                   <div className={`min-w-0 flex-1 ${isLast ? '' : 'pb-4'}`}>
-                    <p className="text-[14px] font-semibold text-[var(--taste-ink)]">
-                      {cp.title}
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onOpenCheckpoint?.(projectId, cp.id)}
+                        className="text-left text-[14px] font-semibold text-[var(--taste-ink)] transition-colors hover:text-[var(--taste-blue)]"
+                      >
+                        {cp.title}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenCheckpoint?.(projectId, cp.id)}
+                        className="rounded-[6px] border border-[var(--taste-line)] bg-[var(--taste-ground)] px-2.5 py-1 text-[11px] font-medium text-[var(--taste-ink)] transition-colors hover:bg-[var(--taste-surface)]"
+                      >
+                        {cp.status === 'done' ? 'Lihat' : 'Kerjakan \u2192'}
+                      </button>
+                    </div>
 
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <span className="text-[12px] text-[var(--taste-ink-muted)] tabular-nums">
