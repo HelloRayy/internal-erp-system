@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"internal-erp/backend/internal/auth"
+	"internal-erp/backend/internal/clients"
 	"internal-erp/backend/internal/db"
 	"internal-erp/backend/internal/projects"
 	"internal-erp/backend/internal/reports"
@@ -59,6 +60,7 @@ func main() {
 	defer tracker.Close()
 
 	authHandler := auth.NewHandler(conn, jwtSecret, apiToken)
+	clientHandler := clients.NewHandler(conn)
 	projectHandler := projects.NewHandler(conn)
 	scheduleHandler := schedules.NewHandler(conn)
 	sessionHandler := sessions.NewHandler(conn, tracker)
@@ -82,11 +84,18 @@ func main() {
 	// Protected API endpoints
 	mux.Handle("GET /api/v1/auth/me", authHandler.RequireAuth(http.HandlerFunc(authHandler.Me)))
 
+	mux.Handle("GET /api/v1/clients", authHandler.RequireAuth(http.HandlerFunc(clientHandler.List)))
+	mux.Handle("POST /api/v1/clients", authHandler.RequireAuth(http.HandlerFunc(clientHandler.Create)))
+	mux.Handle("GET /api/v1/clients/{id}", authHandler.RequireAuth(http.HandlerFunc(clientHandler.Get)))
+	mux.Handle("PUT /api/v1/clients/{id}", authHandler.RequireAuth(http.HandlerFunc(clientHandler.Update)))
+	mux.Handle("DELETE /api/v1/clients/{id}", authHandler.RequireAuth(http.HandlerFunc(clientHandler.Delete)))
+
 	mux.Handle("GET /api/v1/projects", authHandler.RequireAuth(http.HandlerFunc(projectHandler.List)))
 	mux.Handle("POST /api/v1/projects", authHandler.RequireAuth(http.HandlerFunc(projectHandler.Create)))
 	mux.Handle("GET /api/v1/projects/{id}", authHandler.RequireAuth(http.HandlerFunc(projectHandler.Get)))
 	mux.Handle("PUT /api/v1/projects/{id}", authHandler.RequireAuth(http.HandlerFunc(projectHandler.Update)))
 	mux.Handle("DELETE /api/v1/projects/{id}", authHandler.RequireAuth(http.HandlerFunc(projectHandler.Delete)))
+	mux.Handle("GET /api/v1/projects/{id}/git-worklog", authHandler.RequireAuth(http.HandlerFunc(projectHandler.GitWorklog)))
 
 	mux.Handle("GET /api/v1/schedules", authHandler.RequireAuth(http.HandlerFunc(scheduleHandler.List)))
 	mux.Handle("POST /api/v1/schedules", authHandler.RequireAuth(http.HandlerFunc(scheduleHandler.Create)))
@@ -97,8 +106,14 @@ func main() {
 	mux.Handle("POST /api/v1/sessions/clock-in", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.ClockIn)))
 	mux.Handle("POST /api/v1/sessions/clock-out", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.ClockOut)))
 	mux.Handle("POST /api/v1/sessions/heartbeat", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.Heartbeat)))
+	mux.Handle("POST /api/v1/sessions/manual", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.CreateManual)))
+	mux.Handle("PUT /api/v1/sessions/{id}", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.UpdateSession)))
+	mux.Handle("DELETE /api/v1/sessions/{id}", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.DeleteSession)))
+	mux.Handle("POST /api/v1/sessions/{id}/sync-git-worklog", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.SyncGitWorklog)))
+	mux.Handle("GET /api/v1/timesheets/weekly", authHandler.RequireAuth(http.HandlerFunc(sessionHandler.WeeklyTimesheet)))
 
 	mux.Handle("GET /api/v1/dashboard/summary", authHandler.RequireAuth(http.HandlerFunc(reportHandler.DashboardSummary)))
+	mux.Handle("GET /api/v1/reports/profitability", authHandler.RequireAuth(http.HandlerFunc(reportHandler.Profitability)))
 	mux.Handle("GET /api/v1/reports/projects/{id}", authHandler.RequireAuth(http.HandlerFunc(reportHandler.ProjectReport)))
 	mux.Handle("POST /api/v1/projects/{id}/bonuses", authHandler.RequireAuth(http.HandlerFunc(reportHandler.CreateBonus)))
 	mux.Handle("DELETE /api/v1/projects/{id}/bonuses/{bonusId}", authHandler.RequireAuth(http.HandlerFunc(reportHandler.DeleteBonus)))

@@ -128,7 +128,25 @@ CREATE TABLE IF NOT EXISTS milestone_bonuses (
 	_, _ = conn.Exec(`ALTER TABLE projects ADD COLUMN dod_items TEXT NOT NULL DEFAULT ''`)
 	_, _ = conn.Exec(`ALTER TABLE projects ADD COLUMN resource_links TEXT NOT NULL DEFAULT ''`)
 	_, _ = conn.Exec(`ALTER TABLE schedules ADD COLUMN tag TEXT NOT NULL DEFAULT 'feature'`)
+	_, _ = conn.Exec(`ALTER TABLE projects ADD COLUMN client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL`)
+	_, _ = conn.Exec(`ALTER TABLE projects ADD COLUMN contract_type TEXT NOT NULL DEFAULT 'hourly'`)
+	_, _ = conn.Exec(`ALTER TABLE projects ADD COLUMN fixed_price REAL NOT NULL DEFAULT 0`)
+	_, _ = conn.Exec(`ALTER TABLE projects ADD COLUMN retainer_monthly_hours REAL NOT NULL DEFAULT 0`)
+	_, _ = conn.Exec(`ALTER TABLE projects ADD COLUMN retainer_monthly_fee REAL NOT NULL DEFAULT 0`)
+	_, _ = conn.Exec(`ALTER TABLE work_sessions ADD COLUMN is_manual INTEGER NOT NULL DEFAULT 0`)
 	_, _ = conn.Exec(`
+CREATE TABLE IF NOT EXISTS clients (
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	name TEXT NOT NULL,
+	company TEXT NOT NULL DEFAULT '',
+	email TEXT NOT NULL DEFAULT '',
+	phone TEXT NOT NULL DEFAULT '',
+	payment_terms_days INTEGER NOT NULL DEFAULT 14,
+	notes TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS project_expenses (
 	id INTEGER PRIMARY KEY AUTOINCREMENT,
 	project_id INTEGER NOT NULL,
