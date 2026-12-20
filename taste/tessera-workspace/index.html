@@ -1136,7 +1136,159 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
   </div>
 </template>
 
+<template id="project-checkpoints-flow" data-group="ERP Focus Flow · Canvas" data-name="ProjectCheckpoints · sequential stages & 1-click start" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); overflow: hidden; }
+    .head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--taste-line); }
+    .proj { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+    .dot { width: 8px; height: 8px; border-radius: 99px; background: var(--taste-blue); }
+    .prog { font-size: 12px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+    .list { display: grid; }
+    .step { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; padding: 13px 18px; border-bottom: 1px solid var(--taste-line); transition: background 140ms var(--taste-ease); }
+    .step:last-child { border-bottom: 0; }
+    .step.next { background: #f8faff; }
+    .step:hover { background: var(--taste-surface); }
+    .idx { width: 24px; height: 24px; border-radius: 99px; display: grid; place-items: center; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; border: 1px solid var(--taste-line); color: var(--taste-ink-soft); background: var(--taste-ground); }
+    .step.done .idx { background: var(--taste-green-bg); border-color: #bbf7d0; color: #166534; }
+    .step.next .idx { background: var(--taste-blue); border-color: var(--taste-blue); color: #fff; }
+    .name { font-size: 13px; font-weight: 500; color: var(--taste-ink); }
+    .step.done .name { color: var(--taste-ink-muted); text-decoration: line-through; }
+    .meta { font-size: 11px; color: var(--taste-ink-soft); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .btn-start { font: 500 12px var(--taste-sans); background: var(--taste-blue); color: #fff; border: 1px solid var(--taste-blue); border-radius: var(--taste-radius); padding: 6px 12px; cursor: pointer; transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease); }
+    .btn-start:hover { background: #1d4ed8; }
+    .btn-start:active { transform: scale(0.97); }
+    .btn-ghost { font: 500 11px var(--taste-sans); background: transparent; color: var(--taste-ink-soft); border: 1px solid var(--taste-line); border-radius: 6px; padding: 4px 9px; cursor: pointer; }
+    .btn-ghost:hover { background: var(--taste-ground); color: var(--taste-ink); }
+    .add-row { padding: 10px 18px; border-top: 1px solid var(--taste-line); background: var(--taste-surface); font-size: 12px; color: var(--taste-ink-soft); cursor: pointer; display: flex; align-items: center; gap: 6px; }
+    .add-row:hover { color: var(--taste-ink); }
+  </style>
+  <div class="head">
+    <div class="proj"><i class="dot"></i>ERP-01 · Mini ERP Internal</div>
+    <div class="prog">1 / 3 checkpoints done</div>
+  </div>
+  <div class="list">
+    <div class="step done">
+      <div class="idx">&check;</div>
+      <div><div class="name">Migrasi skema DB klien &amp; kontrak</div><div class="meta">Selesai · 38m · Rp 158.000</div></div>
+      <span class="meta" style="color:var(--taste-green)">Done</span>
+    </div>
+    <div class="step next">
+      <div class="idx">2</div>
+      <div><div class="name">Build endpoint weekly timesheet</div><div class="meta">Target 45m · Checkpoint aktif berikutnya</div></div>
+      <button type="button" class="btn-start">Mulai Fokus</button>
+    </div>
+    <div class="step">
+      <div class="idx">3</div>
+      <div><div class="name">Verifikasi build &amp; push ke repo</div><div class="meta">Target 20m · Menunggu tahap 2</div></div>
+      <button type="button" class="btn-ghost">Antre</button>
+    </div>
+  </div>
+  <div class="add-row">+ Tambah checkpoint baru di project ini</div>
+</template>
+
+<template id="floating-focus-timer" data-group="ERP Focus Flow · Canvas" data-name="FloatingFocusTimer · right-docked compact box" data-w="320">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); padding: 16px; box-shadow: 0 12px 32px rgba(23,23,23,0.08); }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .proj-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: var(--taste-ink-soft); background: var(--taste-surface); border: 1px solid var(--taste-line); padding: 3px 8px; border-radius: 6px; }
+    .live-dot { width: 6px; height: 6px; border-radius: 99px; background: var(--taste-green); animation: pulse 1.8s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    .min-btn { font: 500 11px var(--taste-sans); background: transparent; border: 0; color: var(--taste-ink-muted); cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+    .min-btn:hover { background: var(--taste-surface); color: var(--taste-ink); }
+    .cp-label { font-size: 11px; font-weight: 500; color: var(--taste-blue); text-transform: uppercase; letter-spacing: 0.05em; }
+    .cp-title { font-size: 13px; font-weight: 600; color: var(--taste-ink); margin-top: 2px; line-height: 18px; }
+    .clock-box { margin: 14px 0; padding: 12px; background: var(--taste-surface); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); display: flex; justify-content: space-between; align-items: baseline; }
+    .clock { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--taste-ink); }
+    .earned { font-size: 12px; font-weight: 500; color: var(--taste-green); font-variant-numeric: tabular-nums; }
+    .actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; }
+    .btn-pause { font: 500 12px var(--taste-sans); background: var(--taste-ground); color: var(--taste-ink); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 8px 10px; cursor: pointer; transition: background 140ms var(--taste-ease); }
+    .btn-pause:hover { background: var(--taste-surface); }
+    .btn-done { font: 500 12px var(--taste-sans); background: var(--taste-ink); color: #fff; border: 1px solid var(--taste-ink); border-radius: var(--taste-radius); padding: 8px 12px; cursor: pointer; transition: opacity 140ms var(--taste-ease), transform 120ms var(--taste-ease); }
+    .btn-done:hover { opacity: 0.9; }
+    .btn-done:active { transform: scale(0.97); }
+  </style>
+  <div class="top">
+    <span class="proj-pill"><i class="live-dot"></i>ERP-01 · Fokus Aktif</span>
+    <button type="button" class="min-btn" title="Minimize">&minus;</button>
+  </div>
+  <div class="cp-label">Checkpoint 2 of 3</div>
+  <div class="cp-title">Build endpoint weekly timesheet</div>
+  <div class="clock-box">
+    <div class="clock" data-clock>00:42:18</div>
+    <div class="earned">+Rp 176.250</div>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn-pause" data-pause>Pause</button>
+    <button type="button" class="btn-done">Selesai</button>
+  </div>
+</template>
+
+<template id="checkpoint-complete-dialog" data-group="ERP Focus Flow · Canvas" data-name="CheckpointCompleteDialog · celebration & next stage" data-w="420">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); padding: 22px; box-shadow: 0 16px 40px rgba(23,23,23,0.08); }
+    .icon { width: 40px; height: 40px; border-radius: 10px; background: var(--taste-green-bg); color: var(--taste-green); display: grid; place-items: center; font-size: 18px; font-weight: 600; margin-bottom: 14px; }
+    .title { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+    .sub { font-size: 13px; color: var(--taste-ink-soft); margin-top: 4px; line-height: 19px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+    .stat { background: var(--taste-surface); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 10px 12px; }
+    .stat .lbl { font-size: 11px; color: var(--taste-ink-soft); }
+    .stat .val { font-size: 16px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .next-box { border: 1px dashed var(--taste-line); border-radius: var(--taste-radius); padding: 10px 12px; margin-bottom: 16px; }
+    .next-lbl { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--taste-ink-muted); }
+    .next-title { font-size: 12px; font-weight: 500; color: var(--taste-ink); margin-top: 2px; }
+    .actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+    .btn-rest { font: 500 12px var(--taste-sans); background: var(--taste-ground); color: var(--taste-ink); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 9px 12px; cursor: pointer; }
+    .btn-rest:hover { background: var(--taste-surface); }
+    .btn-next { font: 500 12px var(--taste-sans); background: var(--taste-blue); color: #fff; border: 1px solid var(--taste-blue); border-radius: var(--taste-radius); padding: 9px 14px; cursor: pointer; transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease); }
+    .btn-next:hover { background: #1d4ed8; }
+    .btn-next:active { transform: scale(0.97); }
+  </style>
+  <div class="icon">&check;</div>
+  <div class="title">Selamat! Checkpoint Selesai</div>
+  <div class="sub"><strong>Checkpoint 2: Build endpoint weekly timesheet</strong> berhasil dituntaskan.</div>
+  <div class="stats">
+    <div class="stat"><div class="lbl">Durasi Fokus</div><div class="val">42m 18s</div></div>
+    <div class="stat"><div class="lbl">Pendapatan Sesi</div><div class="val" style="color:var(--taste-green)">+Rp 176.250</div></div>
+  </div>
+  <div class="next-box">
+    <div class="next-lbl">Checkpoint Berikutnya (3/3)</div>
+    <div class="next-title">Verifikasi build &amp; push ke repo (Target 20m)</div>
+  </div>
+  <div class="actions">
+    <button type="button" class="btn-rest">Istirahat Dulu</button>
+    <button type="button" class="btn-next">Lanjut Checkpoint 3 &rarr;</button>
+  </div>
+</template>
+
 <script>
+  taste.setup('floating-focus-timer', (root) => {
+    const pauseBtn = root.querySelector('[data-pause]');
+    const clockEl = root.querySelector('[data-clock]');
+    const dot = root.querySelector('.live-dot');
+    let paused = false;
+    let sec = 42 * 60 + 18;
+    const fmt = (s) => {
+      const h = String(Math.floor(s / 3600)).padStart(2, '0');
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      const r = String(s % 60).padStart(2, '0');
+      return `${h}:${m}:${r}`;
+    };
+    const iv = setInterval(() => {
+      if (!paused) {
+        sec += 1;
+        if (clockEl) clockEl.textContent = fmt(sec);
+      }
+    }, 1000);
+    if (pauseBtn) {
+      pauseBtn.addEventListener('click', () => {
+        paused = !paused;
+        pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+        if (dot) dot.style.background = paused ? 'var(--taste-orange)' : 'var(--taste-green)';
+      });
+    }
+    return () => clearInterval(iv);
+  });
+
   taste.setup('client-directory', (root) => {
     const btns = Array.from(root.querySelectorAll('.seg button'));
     const rows = Array.from(root.querySelectorAll('.row[data-status]'));
