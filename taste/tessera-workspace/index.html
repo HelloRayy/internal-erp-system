@@ -1223,39 +1223,28 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
   </div>
 </template>
 
-<template id="checkpoint-complete-dialog" data-group="ERP Focus Flow · Canvas" data-name="CheckpointCompleteDialog · celebration & next stage" data-w="420">
+<template id="checkpoint-complete-dialog" data-group="ERP Focus Flow · Canvas" data-name="CheckpointCompleteDialog · celebration & next stage" data-w="360">
   <style>
-    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); padding: 22px; box-shadow: 0 16px 40px rgba(23,23,23,0.08); }
-    .icon { width: 40px; height: 40px; border-radius: 10px; background: var(--taste-green-bg); color: var(--taste-green); display: grid; place-items: center; font-size: 18px; font-weight: 600; margin-bottom: 14px; }
-    .title { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
-    .sub { font-size: 13px; color: var(--taste-ink-soft); margin-top: 4px; line-height: 19px; }
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
-    .stat { background: var(--taste-surface); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 10px 12px; }
-    .stat .lbl { font-size: 11px; color: var(--taste-ink-soft); }
-    .stat .val { font-size: 16px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .next-box { border: 1px dashed var(--taste-line); border-radius: var(--taste-radius); padding: 10px 12px; margin-bottom: 16px; }
-    .next-lbl { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--taste-ink-muted); }
-    .next-title { font-size: 12px; font-weight: 500; color: var(--taste-ink); margin-top: 2px; }
-    .actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
-    .btn-rest { font: 500 12px var(--taste-sans); background: var(--taste-ground); color: var(--taste-ink); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 9px 12px; cursor: pointer; }
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); padding: 28px 24px; text-align: center; box-shadow: 0 16px 40px rgba(23,23,23,0.08); }
+    .icon { width: 44px; height: 44px; border-radius: 99px; background: var(--taste-green-bg); color: var(--taste-green); display: grid; place-items: center; font-size: 18px; font-weight: 600; margin: 0 auto 14px; }
+    .title { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+    .sub { font-size: 12px; color: var(--taste-ink-soft); margin-top: 4px; }
+    .earn { font-size: 28px; font-weight: 600; letter-spacing: -0.03em; color: var(--taste-green); margin-top: 18px; font-variant-numeric: tabular-nums; }
+    .time { font-size: 13px; color: var(--taste-ink-soft); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .actions { display: flex; justify-content: center; gap: 8px; margin-top: 22px; }
+    .btn-rest { font: 500 12px var(--taste-sans); background: var(--taste-ground); color: var(--taste-ink); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 8px 14px; cursor: pointer; }
     .btn-rest:hover { background: var(--taste-surface); }
-    .btn-next { font: 500 12px var(--taste-sans); background: var(--taste-blue); color: #fff; border: 1px solid var(--taste-blue); border-radius: var(--taste-radius); padding: 9px 14px; cursor: pointer; transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease); }
+    .btn-next { font: 500 12px var(--taste-sans); background: var(--taste-blue); color: #fff; border: 1px solid var(--taste-blue); border-radius: var(--taste-radius); padding: 8px 16px; cursor: pointer; transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease); }
     .btn-next:hover { background: #1d4ed8; }
     .btn-next:active { transform: scale(0.97); }
   </style>
   <div class="icon">&check;</div>
-  <div class="title">Selamat! Checkpoint Selesai</div>
-  <div class="sub"><strong>Checkpoint 2: Build endpoint weekly timesheet</strong> berhasil dituntaskan.</div>
-  <div class="stats">
-    <div class="stat"><div class="lbl">Durasi Fokus</div><div class="val">42m 18s</div></div>
-    <div class="stat"><div class="lbl">Pendapatan Sesi</div><div class="val" style="color:var(--taste-green)">+Rp 176.250</div></div>
-  </div>
-  <div class="next-box">
-    <div class="next-lbl">Checkpoint Berikutnya (3/3)</div>
-    <div class="next-title">Verifikasi build &amp; push ke repo (Target 20m)</div>
-  </div>
+  <div class="title">Selamat! Tugas Selesai</div>
+  <div class="sub">Build endpoint weekly timesheet</div>
+  <div class="earn">+Rp 176.250</div>
+  <div class="time">Waktu fokus · 42m 18s</div>
   <div class="actions">
-    <button type="button" class="btn-rest">Istirahat Dulu</button>
+    <button type="button" class="btn-rest">Tutup</button>
     <button type="button" class="btn-next">Lanjut Checkpoint 3 &rarr;</button>
   </div>
 </template>
