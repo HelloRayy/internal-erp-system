@@ -776,7 +776,289 @@ Note:     Values read by eye from source.jpg (no DevTools runtime CSS); refine o
   <button type="button" class="pri">Clock-in</button>
   <button type="button" class="sec">+ New task</button>
 </template>
+
+<template id="client-directory" data-group="ERP Components · Canvas" data-name="ClientDirectory · list, payment terms & revenue" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); overflow: hidden; }
+    .head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--taste-line); }
+    .title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+    .sub { font-size: 12px; color: var(--taste-ink-soft); margin-top: 2px; }
+    .btn { font: 500 12px var(--taste-sans); background: var(--taste-blue); color: #fff; border: 1px solid var(--taste-blue); border-radius: var(--taste-radius); padding: 7px 12px; cursor: pointer; transition: background 140ms var(--taste-ease), transform 120ms var(--taste-ease); }
+    .btn:hover { background: #1d4ed8; }
+    .btn:active { transform: scale(0.97); }
+    .row { display: grid; grid-template-columns: 1.5fr 84px 72px 130px 76px; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--taste-line); font-size: 13px; transition: background 140ms var(--taste-ease); }
+    .row:last-child { border-bottom: 0; }
+    .row.hdr { font-size: 11px; font-weight: 500; color: var(--taste-ink-muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 9px 18px; background: var(--taste-surface); }
+    .row:not(.hdr):hover { background: var(--taste-surface); }
+    .co { font-size: 12px; color: var(--taste-ink-soft); }
+    .pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 500; background: var(--taste-surface); border: 1px solid var(--taste-line); color: var(--taste-ink-soft); width: fit-content; font-variant-numeric: tabular-nums; }
+    .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--taste-ink-soft); }
+    .dot { width: 6px; height: 6px; border-radius: 99px; background: var(--taste-green); }
+    .dot.off { background: var(--taste-ink-muted); }
+    .num { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  </style>
+  <div class="head">
+    <div><div class="title">Clients</div><div class="sub">3 active accounts · Net 14 default</div></div>
+    <button type="button" class="btn">+ New client</button>
+  </div>
+  <div class="row hdr"><div>Client</div><div>Terms</div><div>Projects</div><div style="text-align:right">Total Revenue</div><div>Status</div></div>
+  <div class="row">
+    <div><div style="font-weight:500">Nadia Kusuma</div><div class="co">PT Sinar Digital</div></div>
+    <div><span class="pill">Net 14</span></div>
+    <div style="font-variant-numeric:tabular-nums">3</div>
+    <div class="num">Rp 42.500.000</div>
+    <div class="status"><i class="dot"></i>Active</div>
+  </div>
+  <div class="row">
+    <div><div style="font-weight:500">Marcus Chen</div><div class="co">Kinetik Labs</div></div>
+    <div><span class="pill">Net 30</span></div>
+    <div style="font-variant-numeric:tabular-nums">2</div>
+    <div class="num">Rp 28.000.000</div>
+    <div class="status"><i class="dot"></i>Active</div>
+  </div>
+  <div class="row">
+    <div><div style="font-weight:500">Raka Pratama</div><div class="co">Studio Aksara</div></div>
+    <div><span class="pill">Net 7</span></div>
+    <div style="font-variant-numeric:tabular-nums">1</div>
+    <div class="num">Rp 9.250.000</div>
+    <div class="status"><i class="dot off"></i>Inactive</div>
+  </div>
+</template>
+
+<template id="client-form-modal" data-group="ERP Components · Canvas" data-name="ClientFormModal · client & contract type" data-w="460">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); padding: 20px; }
+    .title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 11px; font-weight: 500; color: var(--taste-ink-soft); margin-bottom: 5px; }
+    input, select { width: 100%; box-sizing: border-box; font: 400 13px/18px var(--taste-sans); color: var(--taste-ink); background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 8px 10px; outline: none; transition: border-color 140ms var(--taste-ease); }
+    input:focus, select:focus { border-color: var(--taste-blue); }
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; background: var(--taste-surface); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); }
+    .seg button { font: 500 12px var(--taste-sans); background: transparent; color: var(--taste-ink-soft); border: 0; border-radius: 6px; padding: 6px 8px; cursor: pointer; transition: background 140ms var(--taste-ease), color 140ms var(--taste-ease); }
+    .seg button.active { background: var(--taste-ground); color: var(--taste-ink); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+    .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--taste-line); }
+    .btn-sec { font: 500 12px var(--taste-sans); background: var(--taste-ground); color: var(--taste-ink); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 7px 12px; cursor: pointer; }
+    .btn-pri { font: 500 12px var(--taste-sans); background: var(--taste-blue); color: #fff; border: 1px solid var(--taste-blue); border-radius: var(--taste-radius); padding: 7px 14px; cursor: pointer; }
+  </style>
+  <div class="title">New Client &amp; Contract</div>
+  <div class="grid">
+    <div><label>Contact Name</label><input type="text" value="Nadia Kusuma"></div>
+    <div><label>Company</label><input type="text" value="PT Sinar Digital"></div>
+    <div><label>Email</label><input type="email" value="nadia@sinardigital.id"></div>
+    <div><label>Payment Terms (Days)</label><input type="number" value="14"></div>
+    <div class="full">
+      <label>Default Contract Type</label>
+      <div class="seg">
+        <button type="button" class="active" data-mode="hourly">Hourly</button>
+        <button type="button" data-mode="fixed">Fixed Price</button>
+        <button type="button" data-mode="retainer">Retainer</button>
+      </div>
+    </div>
+    <div class="full" data-contract-fields>
+      <label data-cf-label>Hourly Rate (IDR / jam)</label><input data-cf-input type="text" value="250.000">
+    </div>
+  </div>
+  <div class="foot">
+    <button type="button" class="btn-sec">Cancel</button>
+    <button type="button" class="btn-pri">Save Client</button>
+  </div>
+</template>
+
+<template id="manual-session-modal" data-group="ERP Components · Canvas" data-name="ManualSessionModal · input & edit past session" data-w="460">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); padding: 20px; }
+    .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+    .badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 6px; background: var(--taste-lavender); color: var(--taste-lavender-ink); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 11px; font-weight: 500; color: var(--taste-ink-soft); margin-bottom: 5px; }
+    input, select, textarea { width: 100%; box-sizing: border-box; font: 400 13px/18px var(--taste-sans); color: var(--taste-ink); background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 8px 10px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: var(--taste-blue); }
+    .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--taste-line); }
+    .est { font-size: 12px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+    .est strong { color: var(--taste-ink); font-weight: 600; }
+    .actions { display: flex; gap: 8px; }
+    .btn-sec { font: 500 12px var(--taste-sans); background: var(--taste-ground); color: var(--taste-ink); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 7px 12px; cursor: pointer; }
+    .btn-pri { font: 500 12px var(--taste-sans); background: var(--taste-blue); color: #fff; border: 1px solid var(--taste-blue); border-radius: var(--taste-radius); padding: 7px 14px; cursor: pointer; }
+  </style>
+  <div class="head">
+    <div class="title">Log Manual Session</div>
+    <span class="badge">Manual Entry</span>
+  </div>
+  <div class="grid">
+    <div class="full"><label>Project</label><select><option>ERP-01 · Mini ERP Internal (Rp 250k/j)</option><option>WEB-04 · Landing Page Sinar Digital</option></select></div>
+    <div><label>Start Time</label><input type="text" value="2026-12-20 09:00"></div>
+    <div><label>Duration (Minutes)</label><input type="number" value="90"></div>
+    <div class="full"><label>Closing Note</label><textarea rows="2">Client architecture review &amp; API contract alignment</textarea></div>
+  </div>
+  <div class="foot">
+    <div class="est">Est. Earned: <strong>Rp 375.000</strong></div>
+    <div class="actions">
+      <button type="button" class="btn-sec">Cancel</button>
+      <button type="button" class="btn-pri">Save Session</button>
+    </div>
+  </div>
+</template>
+
+<template id="weekly-timesheet" data-group="ERP Components · Canvas" data-name="WeeklyTimesheet · 7-day grid & navigator" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); overflow: hidden; }
+    .bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--taste-line); }
+    .title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+    .nav { display: flex; align-items: center; gap: 6px; }
+    .nav button { font: 500 12px var(--taste-sans); background: var(--taste-ground); color: var(--taste-ink); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 5px 10px; cursor: pointer; }
+    .nav button:hover { background: var(--taste-surface); }
+    .range { font-size: 12px; font-weight: 500; padding: 0 8px; font-variant-numeric: tabular-nums; }
+    .grid { display: grid; grid-template-columns: 180px repeat(7, 1fr) 76px; align-items: center; border-bottom: 1px solid var(--taste-line); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .grid.hdr { background: var(--taste-surface); font-size: 11px; font-weight: 500; color: var(--taste-ink-muted); }
+    .grid.tot { background: var(--taste-surface); font-weight: 600; border-bottom: 0; }
+    .cell { padding: 10px 8px; text-align: center; border-left: 1px solid var(--taste-line); }
+    .cell.proj { border-left: 0; text-align: left; padding: 10px 14px; display: flex; align-items: center; gap: 8px; font-weight: 500; }
+    .dot { width: 8px; height: 8px; border-radius: 99px; flex-shrink: 0; }
+    .zero { color: var(--taste-ink-muted); }
+    .filled { font-weight: 500; color: var(--taste-ink); }
+  </style>
+  <div class="bar">
+    <div class="title">Weekly Timesheet</div>
+    <div class="nav">
+      <button type="button">&larr; Prev</button>
+      <span class="range">14 Dec – 20 Dec 2026</span>
+      <button type="button">Next &rarr;</button>
+    </div>
+  </div>
+  <div class="grid hdr">
+    <div class="cell proj">Project</div>
+    <div class="cell">Mon</div><div class="cell">Tue</div><div class="cell">Wed</div><div class="cell">Thu</div><div class="cell">Fri</div><div class="cell">Sat</div><div class="cell">Sun</div>
+    <div class="cell">Total</div>
+  </div>
+  <div class="grid">
+    <div class="cell proj"><i class="dot" style="background:#2563eb"></i>ERP-01</div>
+    <div class="cell filled">4.5h</div><div class="cell filled">6.0h</div><div class="cell filled">3.5h</div><div class="cell filled">5.0h</div><div class="cell filled">4.0h</div><div class="cell zero">–</div><div class="cell filled">1.5h</div>
+    <div class="cell filled">24.5h</div>
+  </div>
+  <div class="grid">
+    <div class="cell proj"><i class="dot" style="background:#16a34a"></i>WEB-04</div>
+    <div class="cell filled">2.0h</div><div class="cell zero">–</div><div class="cell filled">3.0h</div><div class="cell zero">–</div><div class="cell filled">2.5h</div><div class="cell zero">–</div><div class="cell zero">–</div>
+    <div class="cell filled">7.5h</div>
+  </div>
+  <div class="grid tot">
+    <div class="cell proj">Daily Total</div>
+    <div class="cell">6.5h</div><div class="cell">6.0h</div><div class="cell">6.5h</div><div class="cell">5.0h</div><div class="cell">6.5h</div><div class="cell zero">0h</div><div class="cell">1.5h</div>
+    <div class="cell" style="color:var(--taste-blue)">32.0h</div>
+  </div>
+</template>
+
+<template id="profitability-alerts" data-group="ERP Components · Canvas" data-name="ProfitabilityPanel · effective rate, margin & burn alert" data-w="680">
+  <style>
+    :host { display: block; font-family: var(--taste-sans); color: var(--taste-ink); }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+    .kpi { background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); padding: 14px 16px; }
+    .kpi .lbl { font-size: 11px; font-weight: 500; color: var(--taste-ink-soft); }
+    .kpi .val { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .card { background: var(--taste-ground); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); overflow: hidden; }
+    .row { display: grid; grid-template-columns: 1.4fr 110px 80px 140px 92px; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--taste-line); font-size: 13px; }
+    .row:last-child { border-bottom: 0; }
+    .row.hdr { background: var(--taste-surface); font-size: 11px; font-weight: 500; color: var(--taste-ink-muted); padding: 9px 16px; }
+    .bar-bg { height: 6px; border-radius: 99px; background: var(--taste-surface); overflow: hidden; margin-top: 5px; }
+    .bar-fill { height: 100%; border-radius: 99px; }
+    .tag { display: inline-flex; align-items: center; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 6px; width: fit-content; }
+    .tag.ok { background: var(--taste-green-bg); color: #166534; }
+    .tag.warn { background: #ffedd5; color: #9a3412; }
+    .tag.over { background: #fee2e2; color: #991b1b; }
+    .num { font-variant-numeric: tabular-nums; font-weight: 500; }
+  </style>
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Net Profit (Active)</div><div class="val">Rp 64.200.000</div></div>
+    <div class="kpi"><div class="lbl">Avg Net Margin</div><div class="val" style="color:var(--taste-green)">86.4%</div></div>
+    <div class="kpi"><div class="lbl">Burn-Rate Alerts</div><div class="val" style="color:var(--taste-orange)">2 Projects</div></div>
+  </div>
+  <div class="card">
+    <div class="row hdr"><div>Project</div><div>Effective Rate</div><div>Margin</div><div>Budget Burn</div><div>Alert</div></div>
+    <div class="row">
+      <div><div style="font-weight:500">ERP-01 · Mini ERP</div><div style="font-size:11px;color:var(--taste-ink-soft)">Hourly · 42h / 50h</div></div>
+      <div class="num">Rp 242k/j</div>
+      <div class="num">91%</div>
+      <div><div class="num" style="font-size:11px">84% used</div><div class="bar-bg"><div class="bar-fill" style="width:84%;background:var(--taste-orange)"></div></div></div>
+      <div><span class="tag warn">Warning</span></div>
+    </div>
+    <div class="row">
+      <div><div style="font-weight:500">WEB-04 · Sinar Digital</div><div style="font-size:11px;color:var(--taste-ink-soft)">Fixed · 34h / 30h</div></div>
+      <div class="num">Rp 176k/j</div>
+      <div class="num">78%</div>
+      <div><div class="num" style="font-size:11px">113% used</div><div class="bar-bg"><div class="bar-fill" style="width:100%;background:var(--taste-red)"></div></div></div>
+      <div><span class="tag over">Over</span></div>
+    </div>
+    <div class="row">
+      <div><div style="font-weight:500">API-02 · Kinetik</div><div style="font-size:11px;color:var(--taste-ink-soft)">Retainer · 18h / 40h</div></div>
+      <div class="num">Rp 310k/j</div>
+      <div class="num">95%</div>
+      <div><div class="num" style="font-size:11px">45% used</div><div class="bar-bg"><div class="bar-fill" style="width:45%;background:var(--taste-green)"></div></div></div>
+      <div><span class="tag ok">OK</span></div>
+    </div>
+  </div>
+</template>
+
+<template id="git-worklog-drawer" data-group="ERP Components · Canvas" data-name="GitWorklogDrawer · commit digest & copy update" data-w="520">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); border: 1px solid var(--taste-line); border-radius: var(--taste-radius-lg); overflow: hidden; }
+    .head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--taste-line); }
+    .title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+    .sub { font-size: 11px; color: var(--taste-ink-soft); margin-top: 2px; }
+    .list { padding: 10px 18px; display: grid; gap: 8px; }
+    .item { display: flex; align-items: baseline; gap: 10px; font-size: 12px; padding: 6px 8px; border-radius: 6px; background: var(--taste-surface); }
+    .hash { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 11px; color: var(--taste-blue); font-weight: 600; flex-shrink: 0; }
+    .msg { color: var(--taste-ink); flex: 1; }
+    .time { font-size: 11px; color: var(--taste-ink-muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .foot { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; border-top: 1px solid var(--taste-line); background: var(--taste-surface); }
+    .btn-sec { font: 500 12px var(--taste-sans); background: var(--taste-ground); color: var(--taste-ink); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); padding: 6px 12px; cursor: pointer; }
+    .btn-pri { font: 500 12px var(--taste-sans); background: var(--taste-blue); color: #fff; border: 1px solid var(--taste-blue); border-radius: var(--taste-radius); padding: 6px 12px; cursor: pointer; }
+  </style>
+  <div class="head">
+    <div><div class="title">Git Worklog Digest</div><div class="sub">ERP-01 · 3 commits since 14 Dec 2026</div></div>
+    <button type="button" class="btn-sec">Sync to Session</button>
+  </div>
+  <div class="list">
+    <div class="item"><span class="hash">37f0647</span><span class="msg">feat(backend): add clients, manual sessions, profitability</span><span class="time">11:28</span></div>
+    <div class="item"><span class="hash">bdfe22f</span><span class="msg">feat(reports): add expenses and invoice lock status</span><span class="time">Yesterday</span></div>
+    <div class="item"><span class="hash">a19c40e</span><span class="msg">fix(sessions): guard idle timeout on resume</span><span class="time">18 Dec</span></div>
+  </div>
+  <div class="foot">
+    <span style="font-size:11px;color:var(--taste-ink-soft)">Ready for client daily standup</span>
+    <button type="button" class="btn-pri" data-copy-btn>Copy Markdown Digest</button>
+  </div>
+</template>
+
 <script>
+  taste.setup('client-form-modal', (root) => {
+    const btns = Array.from(root.querySelectorAll('.seg button'));
+    const lbl = root.querySelector('[data-cf-label]');
+    const inp = root.querySelector('[data-cf-input]');
+    const labels = {
+      hourly: ['Hourly Rate (IDR / jam)', '250.000'],
+      fixed: ['Fixed Contract Value (IDR)', '15.000.000'],
+      retainer: ['Monthly Retainer Fee (IDR / bulan)', '8.000.000'],
+    };
+    btns.forEach((b) => b.addEventListener('click', () => {
+      btns.forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      const [t, v] = labels[b.dataset.mode] || labels.hourly;
+      if (lbl) lbl.textContent = t;
+      if (inp) inp.value = v;
+    }));
+  });
+
+  taste.setup('git-worklog-drawer', (root) => {
+    const btn = root.querySelector('[data-copy-btn]');
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = orig; }, 1200);
+    });
+  });
+
   taste.setup('checkpoint-timeline', (root) => {
     root.querySelectorAll('.toggle').forEach((btn) => {
       btn.addEventListener('click', () => btn.closest('.step')?.classList.toggle('open'));
