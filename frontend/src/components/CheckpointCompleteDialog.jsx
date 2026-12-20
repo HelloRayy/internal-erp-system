@@ -15,8 +15,10 @@ export default function CheckpointCompleteDialog({ result, onClose, onNextCheckp
       <div className="w-full max-w-[420px] rounded-[16px] border border-[var(--taste-line)] bg-[var(--taste-ground)] px-7 pt-8 pb-6.5 text-center shadow-[0_20px_48px_rgba(23,23,23,0.14)]">
         <div className="relative mx-auto mb-3.5 grid h-14 w-14 place-items-center">
           <span className="absolute inset-0 animate-ping rounded-full bg-[var(--taste-green-bg)] opacity-75" />
-          <span className="relative grid h-12 w-12 place-items-center rounded-full bg-[var(--taste-green)] text-[20px] font-semibold text-white shadow-[0_6px_16px_rgba(22,163,74,0.28)]">
-            &check;
+          <span className="relative grid h-12 w-12 place-items-center rounded-full bg-[var(--taste-green)] text-white shadow-[0_6px_16px_rgba(22,163,74,0.28)]">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m5 12 5 5L20 7" />
+            </svg>
           </span>
         </div>
 
