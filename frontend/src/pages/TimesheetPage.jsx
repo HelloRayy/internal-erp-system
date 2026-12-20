@@ -26,8 +26,8 @@ function fmtHours(sec) {
   return `${(sec / 3600).toFixed(1)}h`
 }
 
-export default function TimesheetPage() {
-  const [weekStart, setWeekStart] = useState(() => mondayOf())
+export default function TimesheetPage({ weekParam = '', onWeekChange }) {
+  const [weekStart, setWeekStart] = useState(() => weekParam || mondayOf())
   const [timesheet, setTimesheet] = useState(null)
   const [profitability, setProfitability] = useState(null)
   const [projects, setProjects] = useState([])
@@ -63,6 +63,17 @@ export default function TimesheetPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  useEffect(() => {
+    if (weekParam && weekParam !== weekStart) {
+      setWeekStart(weekParam)
+    }
+  }, [weekParam])
+
+  function changeWeek(nextWeek) {
+    setWeekStart(nextWeek)
+    onWeekChange?.(nextWeek)
   }
 
   useEffect(() => {
@@ -121,7 +132,7 @@ export default function TimesheetPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setWeekStart(mondayOf())}
+              onClick={() => changeWeek(mondayOf())}
               className="rounded-[8px] border border-[var(--taste-line)] bg-[var(--taste-surface)] px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink)] hover:bg-[#ebebeb]"
             >
               Today
@@ -129,7 +140,7 @@ export default function TimesheetPage() {
             <div className="inline-flex items-center overflow-hidden rounded-[8px] border border-[var(--taste-line)]">
               <button
                 type="button"
-                onClick={() => setWeekStart((w) => addDays(w, -7))}
+                onClick={() => changeWeek(addDays(weekStart, -7))}
                 className="px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink-soft)] hover:bg-[var(--taste-surface)]"
               >
                 &larr;
@@ -139,7 +150,7 @@ export default function TimesheetPage() {
               </span>
               <button
                 type="button"
-                onClick={() => setWeekStart((w) => addDays(w, 7))}
+                onClick={() => changeWeek(addDays(weekStart, 7))}
                 className="px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink-soft)] hover:bg-[var(--taste-surface)]"
               >
                 &rarr;
