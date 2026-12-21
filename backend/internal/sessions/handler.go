@@ -1,6 +1,7 @@
 package sessions
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -52,15 +53,28 @@ type ActiveSession struct {
 	FileChangesCount   int        `json:"file_changes_count"`
 	GitCommitsCount    int        `json:"git_commits_count"`
 	ClosingNote        string     `json:"closing_note"`
+	AgyStart5h         float64    `json:"agy_start_5h"`
+	AgyStartWeekly     float64    `json:"agy_start_weekly"`
+	AgyEnd5h           float64    `json:"agy_end_5h"`
+	AgyEndWeekly       float64    `json:"agy_end_weekly"`
+}
+
+type AgySnapshotter interface {
+	SnapshotGemini(ctx context.Context, forceRefresh bool) (float64, float64)
 }
 
 type Handler struct {
 	db      *sql.DB
 	tracker *TrackerManager
+	agy     AgySnapshotter
 }
 
-func NewHandler(db *sql.DB, tracker *TrackerManager) *Handler {
-	return &Handler{db: db, tracker: tracker}
+func NewHandler(db *sql.DB, tracker *TrackerManager, agy ...AgySnapshotter) *Handler {
+	var snap AgySnapshotter
+	if len(agy) > 0 {
+		snap = agy[0]
+	}
+	return &Handler{db: db, tracker: tracker, agy: snap}
 }
 
 func (h *Handler) Active(w http.ResponseWriter, r *http.Request) {
@@ -156,11 +170,18 @@ func (h *Handler) ClockIn(w http.ResponseWriter, r *http.Request) {
 		scheduleVal = *req.ScheduleID
 	}
 
+	start5h, startWeekly := -1.0, -1.0
+	if h.agy != nil {
+		snapCtx, snapCancel := context.WithTimeout(r.Context(), 3*time.Second)
+		start5h, startWeekly = h.agy.SnapshotGemini(snapCtx, true)
+		snapCancel()
+	}
+
 	res, err := h.db.ExecContext(
 		r.Context(),
-		`INSERT INTO work_sessions (user_id, project_id, schedule_id, hourly_rate_snapshot, started_at, last_activity_at, active_seconds, earned_amount, closing_note)
-		 VALUES (?, ?, ?, ?, ?, ?, 0, 0, '')`,
-		user.ID, req.ProjectID, scheduleVal, hourlyRate, now, now,
+		`INSERT INTO work_sessions (user_id, project_id, schedule_id, hourly_rate_snapshot, started_at, last_activity_at, active_seconds, earned_amount, closing_note, agy_start_5h, agy_start_weekly)
+		 VALUES (?, ?, ?, ?, ?, ?, 0, 0, '', ?, ?)`,
+		user.ID, req.ProjectID, scheduleVal, hourlyRate, now, now, start5h, startWeekly,
 	)
 	if err != nil {
 		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal memulai sesi kerja"})
@@ -220,12 +241,19 @@ func (h *Handler) ClockOut(w http.ResponseWriter, r *http.Request) {
 	earned := (float64(activeSeconds) / 3600.0) * active.HourlyRateSnapshot
 	closingNote := strings.TrimSpace(req.ClosingNote)
 
+	end5h, endWeekly := -1.0, -1.0
+	if h.agy != nil {
+		snapCtx, snapCancel := context.WithTimeout(r.Context(), 3*time.Second)
+		end5h, endWeekly = h.agy.SnapshotGemini(snapCtx, true)
+		snapCancel()
+	}
+
 	if _, err := h.db.ExecContext(
 		r.Context(),
 		`UPDATE work_sessions
-		 SET ended_at = ?, end_reason = 'manual', active_seconds = ?, earned_amount = ?, closing_note = ?
+		 SET ended_at = ?, end_reason = 'manual', active_seconds = ?, earned_amount = ?, closing_note = ?, agy_end_5h = ?, agy_end_weekly = ?
 		 WHERE id = ?`,
-		now, activeSeconds, earned, closingNote, active.ID,
+		now, activeSeconds, earned, closingNote, end5h, endWeekly, active.ID,
 	); err != nil {
 		httpx.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal menutup sesi"})
 		return
@@ -331,7 +359,8 @@ func (h *Handler) getActiveSession(r *http.Request, userID int64) (*ActiveSessio
 		`SELECT ws.id, ws.user_id, ws.project_id, p.code, p.name, p.color, p.repo_path, p.currency,
 		        ws.schedule_id, sc.title, sc.standup_note,
 		        ws.hourly_rate_snapshot, ws.started_at, ws.last_activity_at,
-		        ws.ended_at, ws.end_reason, ws.closing_note
+		        ws.ended_at, ws.end_reason, ws.closing_note,
+		        ws.agy_start_5h, ws.agy_start_weekly, ws.agy_end_5h, ws.agy_end_weekly
 		 FROM work_sessions ws
 		 JOIN projects p ON p.id = ws.project_id
 		 LEFT JOIN schedules sc ON sc.id = ws.schedule_id
@@ -344,6 +373,7 @@ func (h *Handler) getActiveSession(r *http.Request, userID int64) (*ActiveSessio
 		&schedID, &schedTitle, &schedStandup,
 		&s.HourlyRateSnapshot, &s.StartedAt, &s.LastActivityAt,
 		&endedAt, &endReason, &s.ClosingNote,
+		&s.AgyStart5h, &s.AgyStartWeekly, &s.AgyEnd5h, &s.AgyEndWeekly,
 	)
 	if err != nil {
 		return nil, err

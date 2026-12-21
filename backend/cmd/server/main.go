@@ -64,9 +64,9 @@ func main() {
 	clientHandler := clients.NewHandler(conn)
 	projectHandler := projects.NewHandler(conn)
 	scheduleHandler := schedules.NewHandler(conn)
-	sessionHandler := sessions.NewHandler(conn, tracker)
-	reportHandler := reports.NewHandler(conn)
 	agyHandler := agy.NewHandler()
+	sessionHandler := sessions.NewHandler(conn, tracker, agyHandler)
+	reportHandler := reports.NewHandler(conn)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {

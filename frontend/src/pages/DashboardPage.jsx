@@ -8,6 +8,7 @@ import {
   listProjects,
   listSchedules,
 } from '../api'
+import { formatQuotaDelta } from '../lib/agyQuota'
 import { formatDuration, formatMoney, formatRate } from '../lib/format'
 
 const RANGE_TABS = [
@@ -346,6 +347,12 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
                           minute: '2-digit',
                         })
                       : ''
+                    const sessionDelta =
+                      b.id === 'gemini-5h' && activeSession?.agy_start_5h >= 0
+                        ? formatQuotaDelta(activeSession.agy_start_5h, b.remaining_fraction)
+                        : b.id === 'gemini-weekly' && activeSession?.agy_start_weekly >= 0
+                          ? formatQuotaDelta(activeSession.agy_start_weekly, b.remaining_fraction)
+                          : null
                     return (
                       <div key={b.id} className="space-y-1">
                         <div className="flex items-center justify-between text-[12px]">
@@ -354,6 +361,11 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
                           </span>
                           <span className="font-semibold text-[var(--taste-ink)] tabular-nums">
                             {pct}%
+                            {sessionDelta && (
+                              <span className={`ml-1.5 ${sessionDelta.tone}`}>
+                                ({sessionDelta.text} sesi ini)
+                              </span>
+                            )}
                             {resetLabel && (
                               <span className="ml-1.5 font-normal text-[var(--taste-ink-muted)]">
                                 · reset {resetLabel}

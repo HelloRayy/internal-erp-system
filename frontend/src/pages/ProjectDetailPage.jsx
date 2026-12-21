@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import {
   clockIn,
   getActiveSession,
+  getAgyUsage,
   getProject,
   listProjectSchedules,
   patchSchedule,
   updateProject,
 } from '../api'
+import { extractGeminiQuota, formatQuotaDelta } from '../lib/agyQuota'
 import { formatMoney, formatRate } from '../lib/format'
 
 const TAG_STYLES = {
@@ -81,6 +83,8 @@ export default function ProjectDetailPage({
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [agyUsage, setAgyUsage] = useState(null)
+  const [agyRefreshing, setAgyRefreshing] = useState(false)
 
   const [briefOpen, setBriefOpen] = useState(false)
   const [editingBrief, setEditingBrief] = useState(false)
@@ -119,7 +123,13 @@ export default function ProjectDetailPage({
         resource_links: prj?.resource_links || '',
       })
       setCheckpoints(schRes.schedules || [])
-      setActiveSession(sessRes.active ? sessRes.session : null)
+      const sess = sessRes.active ? sessRes.session : null
+      setActiveSession(sess)
+      if (sess && Number(sess.project_id) === Number(projectId)) {
+        getAgyUsage(false).then(setAgyUsage).catch(() => {})
+      } else {
+        setAgyUsage(null)
+      }
     } catch (err) {
       setError(err.message)
     } finally {
@@ -139,6 +149,18 @@ export default function ProjectDetailPage({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [briefOpen])
+
+  async function handleRefreshAgy() {
+    setAgyRefreshing(true)
+    try {
+      const data = await getAgyUsage(true)
+      setAgyUsage(data)
+    } catch {
+      // ignore
+    } finally {
+      setAgyRefreshing(false)
+    }
+  }
 
   async function handleToggleDone(cp) {
     const nextStatus = cp.status === 'done' ? 'planned' : 'done'
@@ -412,6 +434,38 @@ export default function ProjectDetailPage({
           <dd className="font-medium text-[var(--taste-ink)] tabular-nums">
             {project.due_date || 'Belum ditentukan'}
           </dd>
+
+          {isCurrentShift && activeSession?.agy_start_5h >= 0 && (() => {
+            const cur = extractGeminiQuota(agyUsage)
+            const d5 = cur ? formatQuotaDelta(activeSession.agy_start_5h, cur.f5h) : null
+            const dw = cur ? formatQuotaDelta(activeSession.agy_start_weekly, cur.fWeekly) : null
+            const start5Pct = Math.round(activeSession.agy_start_5h * 100)
+            const cur5Pct = cur?.f5h != null ? Math.round(cur.f5h * 100) : start5Pct
+            const curWPct = cur?.fWeekly != null ? Math.round(cur.fWeekly * 100) : Math.round((activeSession.agy_start_weekly || 0) * 100)
+            return (
+              <>
+                <dt className="text-[var(--taste-ink-muted)]">Kuota AI Sesi</dt>
+                <dd className="flex flex-wrap items-center gap-2 tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--taste-line)] bg-[var(--taste-surface)] px-2 py-0.5 text-[12px] font-medium text-[var(--taste-ink)]">
+                    <span>5 Jam: {cur5Pct}%</span>
+                    {d5 && <span className={`font-semibold ${d5.tone}`}>({d5.text})</span>}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--taste-line)] bg-[var(--taste-surface)] px-2 py-0.5 text-[12px] font-medium text-[var(--taste-ink)]">
+                    <span>Mingguan: {curWPct}%</span>
+                    {dw && <span className={`font-semibold ${dw.tone}`}>({dw.text})</span>}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleRefreshAgy}
+                    disabled={agyRefreshing}
+                    className="rounded-[6px] border border-[var(--taste-line)] bg-white px-2 py-0.5 text-[11px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)] disabled:opacity-50"
+                  >
+                    {agyRefreshing ? '...' : 'Cek'}
+                  </button>
+                </dd>
+              </>
+            )
+          })()}
 
           {project.repo_path && (
             <>

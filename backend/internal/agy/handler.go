@@ -61,50 +61,50 @@ func NewHandler() *Handler {
 // Usage returns Antigravity CLI quota/usage metrics via `agy usage --json`.
 func (h *Handler) Usage(w http.ResponseWriter, r *http.Request) {
 	forceRefresh := r.URL.Query().Get("refresh") == "1"
+	httpx.WriteJSON(w, http.StatusOK, h.GetUsage(r.Context(), forceRefresh))
+}
 
+// GetUsage fetches and caches Antigravity CLI usage metrics.
+func (h *Handler) GetUsage(ctx context.Context, forceRefresh bool) UsageResponse {
 	h.mu.Lock()
 	if !forceRefresh && h.cached != nil && time.Since(h.cachedAt) < h.ttl {
 		resp := *h.cached
 		h.mu.Unlock()
-		httpx.WriteJSON(w, http.StatusOK, resp)
-		return
+		return resp
 	}
 	h.mu.Unlock()
 
 	bin, err := findAgyBinary()
 	if err != nil {
-		httpx.WriteJSON(w, http.StatusOK, UsageResponse{
+		return UsageResponse{
 			Available: false,
 			FetchedAt: time.Now().UTC().Format(time.RFC3339),
 			Groups:    []Group{},
 			Error:     "agy CLI tidak ditemukan di PATH",
-		})
-		return
+		}
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	runCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
-	out, err := exec.CommandContext(ctx, bin, "usage", "--json").Output()
+	out, err := exec.CommandContext(runCtx, bin, "usage", "--json").Output()
 	if err != nil {
-		httpx.WriteJSON(w, http.StatusOK, UsageResponse{
+		return UsageResponse{
 			Available: false,
 			FetchedAt: time.Now().UTC().Format(time.RFC3339),
 			Groups:    []Group{},
 			Error:     "gagal membaca output agy usage",
-		})
-		return
+		}
 	}
 
 	var parsed rawAgyUsage
 	if err := json.Unmarshal(out, &parsed); err != nil || parsed.Status != "SUCCESS" {
-		httpx.WriteJSON(w, http.StatusOK, UsageResponse{
+		return UsageResponse{
 			Available: false,
 			FetchedAt: time.Now().UTC().Format(time.RFC3339),
 			Groups:    []Group{},
 			Error:     "format respons agy usage tidak valid",
-		})
-		return
+		}
 	}
 
 	resp := UsageResponse{
@@ -118,7 +118,27 @@ func (h *Handler) Usage(w http.ResponseWriter, r *http.Request) {
 	h.cachedAt = time.Now()
 	h.mu.Unlock()
 
-	httpx.WriteJSON(w, http.StatusOK, resp)
+	return resp
+}
+
+// SnapshotGemini returns the current Gemini 5-hour and weekly remaining fractions (-1 if unavailable).
+func (h *Handler) SnapshotGemini(ctx context.Context, forceRefresh bool) (float64, float64) {
+	resp := h.GetUsage(ctx, forceRefresh)
+	if !resp.Available {
+		return -1, -1
+	}
+	frac5h, fracWeekly := -1.0, -1.0
+	for _, g := range resp.Groups {
+		for _, b := range g.Buckets {
+			switch b.ID {
+			case "gemini-5h":
+				frac5h = b.RemainingFraction
+			case "gemini-weekly":
+				fracWeekly = b.RemainingFraction
+			}
+		}
+	}
+	return frac5h, fracWeekly
 }
 
 func findAgyBinary() (string, error) {
