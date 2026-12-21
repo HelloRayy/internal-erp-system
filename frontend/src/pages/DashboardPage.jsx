@@ -300,7 +300,7 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
         </div>
       </div>
 
-      {agyUsage?.available && agyUsage.groups?.length > 0 && (
+      {agyUsage?.available && agyUsage.groups?.some((g) => g.name.toLowerCase().includes('gemini')) && (
         <section aria-label="Kuota AI Antigravity" className="rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
@@ -321,8 +321,10 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
             </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {agyUsage.groups.map((grp) => (
+          <div className="grid grid-cols-1 gap-3">
+            {agyUsage.groups
+              .filter((grp) => grp.name.toLowerCase().includes('gemini'))
+              .map((grp) => (
               <div
                 key={grp.name}
                 className="rounded-[10px] border border-[var(--taste-line)] bg-[var(--taste-surface)]/40 p-3.5"
