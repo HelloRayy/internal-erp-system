@@ -70,7 +70,7 @@ const FILTER_TABS = [
 export default function ProjectDetailPage({
   projectId,
   onBack,
-  onOpenTimer,
+  onSessionChange,
   onOpenReports,
   onOpenCheckpoint,
 }) {
@@ -212,10 +212,9 @@ export default function ProjectDetailPage({
       setApplied(true)
       if (!activeSession) {
         await clockIn({ project_id: project.id })
-        onOpenTimer()
-      } else {
-        await load()
+        await onSessionChange?.()
       }
+      await load()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -236,10 +235,11 @@ export default function ProjectDetailPage({
         schedule_id: schedule ? schedule.id : null,
         standup_note: schedule?.standup_note || '',
       })
+      await onSessionChange?.()
       if (schedule && onOpenCheckpoint) {
         onOpenCheckpoint(projectId, schedule.id)
       } else {
-        onOpenTimer()
+        await load()
       }
     } catch (err) {
       setError(err.message)
@@ -329,13 +329,19 @@ export default function ProjectDetailPage({
             Laporan
           </button>
           {isCurrentShift && (
-            <button
-              type="button"
-              onClick={onOpenTimer}
-              className="rounded-[8px] bg-[var(--taste-green-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--taste-green)]"
-            >
-              Shift Aktif · Buka Timer
-            </button>
+            activeSession?.schedule_id && onOpenCheckpoint ? (
+              <button
+                type="button"
+                onClick={() => onOpenCheckpoint(projectId, activeSession.schedule_id)}
+                className="rounded-[8px] bg-[var(--taste-green-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--taste-green)] transition-opacity hover:opacity-90"
+              >
+                Shift Aktif · Buka Checkpoint
+              </button>
+            ) : (
+              <span className="rounded-[8px] bg-[var(--taste-green-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--taste-green)]">
+                Shift Aktif
+              </span>
+            )
           )}
         </div>
       </div>
@@ -918,17 +924,23 @@ export default function ProjectDetailPage({
           </p>
 
           {isCurrentShift ? (
-            <button
-              type="button"
-              onClick={onOpenTimer}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#bbf7d0] bg-[#f0fdf4] px-4 py-2 text-[12px] font-semibold text-[#15803d] transition-colors hover:bg-[#dcfce7] active:scale-[0.98]"
-            >
-              <span>Pantau Sesi di Timer</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M5 12h14" />
-                <path d="m12 5 7 7-7 7" />
-              </svg>
-            </button>
+            activeSession?.schedule_id && onOpenCheckpoint ? (
+              <button
+                type="button"
+                onClick={() => onOpenCheckpoint(projectId, activeSession.schedule_id)}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#bbf7d0] bg-[#f0fdf4] px-4 py-2 text-[12px] font-semibold text-[#15803d] transition-colors hover:bg-[#dcfce7] active:scale-[0.98]"
+              >
+                <span>Buka Checkpoint Aktif</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </button>
+            ) : (
+              <span className="inline-flex shrink-0 items-center justify-center gap-2 rounded-[8px] border border-[#bbf7d0] bg-[#f0fdf4] px-4 py-2 text-[12px] font-semibold text-[#15803d]">
+                Shift Sedang Berjalan
+              </span>
+            )
           ) : (
             <button
               type="button"

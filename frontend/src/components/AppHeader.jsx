@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react'
 
 const TAB_LABELS = {
   dashboard: 'Dashboard',
-  timer: 'Timer',
   projects: 'Projects',
   project_detail: 'Projects / Detail',
   checkpoint: 'Projects / Checkpoint',

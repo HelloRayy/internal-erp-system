@@ -25,7 +25,7 @@ const TAG_STYLES = {
   design: 'bg-[#dcfce7] text-[#166534]',
 }
 
-export default function DashboardPage({ user, searchQuery = '', onNavigate, onOpenProject }) {
+export default function DashboardPage({ user, searchQuery = '', onNavigate, onOpenProject, onOpenCheckpoint }) {
   const [projects, setProjects] = useState([])
   const [schedules, setSchedules] = useState([])
   const [summary, setSummary] = useState(null)
@@ -147,10 +147,19 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
           <div
             role="button"
             tabIndex={0}
-            onClick={() => onNavigate('timer')}
-            onKeyDown={(e) => e.key === 'Enter' && onNavigate('timer')}
+            onClick={() =>
+              onOpenCheckpoint
+                ? onOpenCheckpoint(activeSession.project_id, activeSession.schedule_id)
+                : onOpenProject?.(activeSession.project_id)
+            }
+            onKeyDown={(e) =>
+              e.key === 'Enter' &&
+              (onOpenCheckpoint
+                ? onOpenCheckpoint(activeSession.project_id, activeSession.schedule_id)
+                : onOpenProject?.(activeSession.project_id))
+            }
             className="taste-card-hover relative flex w-full max-w-[380px] cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] px-3.5 py-2.5 pb-3 hover:bg-[#fafafa]"
-            title="Buka halaman Timer"
+            title="Buka project aktif"
           >
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="h-2 w-2 shrink-0 rounded-full bg-[var(--taste-green)]" aria-hidden="true" />
@@ -187,10 +196,10 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
         ) : (
           <button
             type="button"
-            onClick={() => onNavigate('timer')}
+            onClick={() => onNavigate('projects')}
             className="rounded-[8px] border border-[var(--taste-line)] bg-white px-3 py-1.5 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)]"
           >
-            Shift Off · Buka Timer
+            Shift Off · Pilih Project
           </button>
         )}
       </div>
@@ -340,7 +349,11 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation()
-                        onNavigate('timer')
+                        if (onOpenCheckpoint && activeSession?.schedule_id) {
+                          onOpenCheckpoint(p.id, activeSession.schedule_id)
+                        } else {
+                          onOpenProject?.(p.id)
+                        }
                       }}
                       className="w-full rounded-[8px] bg-[var(--taste-green-bg)] px-3 py-1.5 text-[12px] font-medium text-[var(--taste-green)]"
                     >

@@ -21,7 +21,6 @@ const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage'))
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage'))
 const ReportsPage = lazy(() => import('./pages/ReportsPage'))
 const SchedulePage = lazy(() => import('./pages/SchedulePage'))
-const TimerPage = lazy(() => import('./pages/TimerPage'))
 const TimesheetPage = lazy(() => import('./pages/TimesheetPage'))
 
 function parseRoute(pathname) {
@@ -38,7 +37,7 @@ function parseRoute(pathname) {
     return { tab: 'timesheet', projectId: null, checkpointId: null, week: tsMatch[1] }
   }
   const simple = pathname.replace(/^\/+|\/+$/g, '')
-  if (['projects', 'clients', 'timesheet', 'schedule', 'reports', 'timer'].includes(simple)) {
+  if (['projects', 'clients', 'timesheet', 'schedule', 'reports'].includes(simple)) {
     return { tab: simple, projectId: null, checkpointId: null, week: '' }
   }
   return { tab: 'dashboard', projectId: null, checkpointId: null, week: '' }
@@ -225,7 +224,6 @@ function PortalShell({ user, onLogout }) {
                 </div>
               }
             >
-              {tab === 'timer' && <TimerPage searchQuery={searchQuery} />}
               {tab === 'projects' && (
                 <ProjectsPage searchQuery={searchQuery} onOpenProject={openProjectDetail} />
               )}
@@ -240,7 +238,7 @@ function PortalShell({ user, onLogout }) {
                 <ProjectDetailPage
                   projectId={selectedProjectId}
                   onBack={() => navigate('dashboard')}
-                  onOpenTimer={() => navigate('timer')}
+                  onSessionChange={refreshActiveSession}
                   onOpenReports={() => navigate('reports')}
                   onOpenCheckpoint={openCheckpoint}
                 />
@@ -260,7 +258,8 @@ function PortalShell({ user, onLogout }) {
                 <SchedulePage
                   searchQuery={searchQuery}
                   newTaskSignal={newTaskSignal}
-                  onClockIn={() => navigate('timer')}
+                  onOpenCheckpoint={openCheckpoint}
+                  onSessionChange={refreshActiveSession}
                 />
               )}
               {tab === 'reports' && <ReportsPage />}
@@ -270,6 +269,7 @@ function PortalShell({ user, onLogout }) {
                   searchQuery={searchQuery}
                   onNavigate={(next) => navigate(next)}
                   onOpenProject={openProjectDetail}
+                  onOpenCheckpoint={openCheckpoint}
                 />
               )}
             </Suspense>

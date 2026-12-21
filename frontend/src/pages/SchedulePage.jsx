@@ -68,7 +68,7 @@ const STATUS_TABS = [
   { id: 'skipped', label: 'Skipped' },
 ]
 
-export default function SchedulePage({ searchQuery = '', newTaskSignal = 0, onClockIn }) {
+export default function SchedulePage({ searchQuery = '', newTaskSignal = 0, onOpenCheckpoint, onSessionChange }) {
   const [date, setDate] = useState(todayISO())
   const [projects, setProjects] = useState([])
   const [schedules, setSchedules] = useState([])
@@ -174,8 +174,9 @@ export default function SchedulePage({ searchQuery = '', newTaskSignal = 0, onCl
         schedule_id: item.id,
         standup_note: item.standup_note || '',
       })
-      if (onClockIn) {
-        onClockIn()
+      await onSessionChange?.()
+      if (onOpenCheckpoint) {
+        onOpenCheckpoint(item.project_id, item.id)
       } else {
         await loadAll(date)
       }
