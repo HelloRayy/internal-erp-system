@@ -249,3 +249,7 @@ export function getProjectGitWorklog(projectId, since = '', until = '') {
   const qs = params.toString() ? `?${params.toString()}` : ''
   return request(`/api/v1/projects/${projectId}/git-worklog${qs}`)
 }
+
+export function getAgyUsage(refresh = false) {
+  return request(`/api/v1/agy/usage${refresh ? '?refresh=1' : ''}`)
+}

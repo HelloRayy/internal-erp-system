@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"internal-erp/backend/internal/agy"
 	"internal-erp/backend/internal/auth"
 	"internal-erp/backend/internal/clients"
 	"internal-erp/backend/internal/db"
@@ -65,6 +66,7 @@ func main() {
 	scheduleHandler := schedules.NewHandler(conn)
 	sessionHandler := sessions.NewHandler(conn, tracker)
 	reportHandler := reports.NewHandler(conn)
+	agyHandler := agy.NewHandler()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
@@ -122,6 +124,7 @@ func main() {
 	mux.Handle("POST /api/v1/projects/{id}/invoices", authHandler.RequireAuth(http.HandlerFunc(reportHandler.CreateInvoice)))
 	mux.Handle("PATCH /api/v1/projects/{id}/invoices/{invoiceId}", authHandler.RequireAuth(http.HandlerFunc(reportHandler.PatchInvoice)))
 	mux.Handle("DELETE /api/v1/projects/{id}/invoices/{invoiceId}", authHandler.RequireAuth(http.HandlerFunc(reportHandler.DeleteInvoice)))
+	mux.Handle("GET /api/v1/agy/usage", authHandler.RequireAuth(http.HandlerFunc(agyHandler.Usage)))
 
 	if os.Getenv("SERVE_STATIC") != "0" {
 		if distDir := findFrontendDist(); distDir != "" {

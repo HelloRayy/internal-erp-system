@@ -3,6 +3,7 @@ import {
   clockIn,
   clockOut,
   getActiveSession,
+  getAgyUsage,
   getDashboardSummary,
   listProjects,
   listSchedules,
@@ -34,6 +35,8 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
   const [nowMs, setNowMs] = useState(Date.now())
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [agyUsage, setAgyUsage] = useState(null)
+  const [agyRefreshing, setAgyRefreshing] = useState(false)
   const [error, setError] = useState('')
 
   async function load(showSpinner = true) {
@@ -51,6 +54,7 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
       setActiveSession(sessData.active ? sessData.session : null)
       setSummary(sumData)
       setNowMs(Date.now())
+      getAgyUsage(false).then(setAgyUsage).catch(() => {})
     } catch (err) {
       setError(err.message)
     } finally {
@@ -86,6 +90,18 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
       setError(err.message)
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function handleRefreshAgy() {
+    setAgyRefreshing(true)
+    try {
+      const data = await getAgyUsage(true)
+      setAgyUsage(data)
+    } catch {
+      // ignore
+    } finally {
+      setAgyRefreshing(false)
     }
   }
 
@@ -282,6 +298,84 @@ export default function DashboardPage({ user, searchQuery = '', onNavigate, onOp
           </div>
         </div>
       </div>
+
+      {agyUsage?.available && agyUsage.groups?.length > 0 && (
+        <section aria-label="Kuota AI Antigravity" className="rounded-[12px] border border-[var(--taste-line)] bg-[var(--taste-ground)] p-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--taste-ink)]">
+                Kuota AI (agy)
+              </h2>
+              <p className="text-[12px] text-[var(--taste-ink-muted)]">
+                Sisa limit 5 jam dan mingguan resmi dari Antigravity CLI
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleRefreshAgy}
+              disabled={agyRefreshing}
+              className="rounded-[8px] border border-[var(--taste-line)] bg-white px-2.5 py-1 text-[12px] font-medium text-[var(--taste-ink-soft)] transition-colors hover:bg-[var(--taste-surface)] hover:text-[var(--taste-ink)] disabled:opacity-50"
+            >
+              {agyRefreshing ? 'Memuat...' : 'Cek Kuota'}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {agyUsage.groups.map((grp) => (
+              <div
+                key={grp.name}
+                className="rounded-[10px] border border-[var(--taste-line)] bg-[var(--taste-surface)]/40 p-3.5"
+              >
+                <div className="mb-2.5 text-[13px] font-semibold text-[var(--taste-ink)]">
+                  {grp.name}
+                </div>
+                <div className="space-y-2.5">
+                  {(grp.buckets || []).map((b) => {
+                    const pct = Math.max(0, Math.min(100, Math.round((b.remaining_fraction ?? 0) * 100)))
+                    const barColor =
+                      pct > 50
+                        ? 'bg-[var(--taste-green)]'
+                        : pct > 20
+                          ? 'bg-[var(--taste-orange)]'
+                          : 'bg-[#dc2626]'
+                    const resetLabel = b.reset_time
+                      ? new Date(b.reset_time).toLocaleString('id-ID', {
+                          day: '2-digit',
+                          month: 'short',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : ''
+                    return (
+                      <div key={b.id} className="space-y-1">
+                        <div className="flex items-center justify-between text-[12px]">
+                          <span className="font-medium text-[var(--taste-ink-soft)]">
+                            {b.window === '5h' ? 'Limit 5 Jam' : b.window === 'weekly' ? 'Limit Mingguan' : b.name}
+                          </span>
+                          <span className="font-semibold text-[var(--taste-ink)] tabular-nums">
+                            {pct}%
+                            {resetLabel && (
+                              <span className="ml-1.5 font-normal text-[var(--taste-ink-muted)]">
+                                · reset {resetLabel}
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--taste-line)]">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
